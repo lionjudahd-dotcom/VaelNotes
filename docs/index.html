@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script>try{var p=JSON.parse(localStorage.getItem('vael.prefs')||'{}');if(p.theme&&p.theme!=='system')document.documentElement.setAttribute('data-theme',p.theme);if(p.text)document.documentElement.setAttribute('data-text',p.text)}catch(e){}</script>
+<script>try{var p=JSON.parse(localStorage.getItem('vael.prefs')||'{}');if(p.theme&&p.theme!=='system')document.documentElement.setAttribute('data-theme',p.theme);if(p.text)document.documentElement.setAttribute('data-text',p.text);document.documentElement.setAttribute('data-mode',p.layout==='phone'||p.layout==='computer'?p.layout:matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=900?'computer':'phone')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&family=IM+Fell+English+SC&display=swap">
@@ -298,8 +298,47 @@ textarea.zc-in{font-family:var(--f-mono);font-size:16px;line-height:1.5;min-heig
 .gsel b{font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gsel span{font-size:13px;color:var(--muted)}
 .gsel.idle b{font-weight:500;font-size:14.5px;white-space:normal}
-
-/* ---------- NPCs ---------- */
+/* ---------- computer layout (html[data-mode="computer"], set by shell.js) ----------
+   A sidebar instead of the bottom tab bar, the note list and the note side by side, and the NPC sheet docked
+   beside the roster instead of covering it. The phone layout is everything above this. */
+.nempty{display:none}
+kbd{font-family:var(--f-mono);font-size:.85em;padding:1px 6px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;background:var(--panel)}
+html[data-mode="computer"] .app{display:grid;grid-template-columns:216px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+html[data-mode="computer"] .topbar{grid-column:1/-1;grid-row:1}
+html[data-mode="computer"] .appbanner{grid-column:1/-1;grid-row:2}
+html[data-mode="computer"] .views{grid-column:2;grid-row:3}
+html[data-mode="computer"] .tabbar{grid-column:1;grid-row:3;display:flex;flex-direction:column;gap:2px;padding:12px 10px;border-top:0;border-right:1px solid var(--rule)}
+html[data-mode="computer"] .tabbar button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;font-size:15.5px;letter-spacing:0;color:var(--muted)}
+html[data-mode="computer"] .tabbar button:hover{background:var(--chip);color:var(--ink)}
+html[data-mode="computer"] .tabbar button[aria-selected="true"]{background:var(--chip);color:var(--ink);box-shadow:inset 3px 0 0 var(--key)}
+html[data-mode="computer"] .tabbar button::after{content:attr(data-key);margin-left:auto;font-family:var(--f-mono);font-size:11.5px;color:var(--muted);opacity:.7}
+/* notes: list on the left, the open note on the right */
+html[data-mode="computer"] #v-notes .nbody{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+html[data-mode="computer"] #noteTabs{grid-column:1;grid-row:1;flex-wrap:wrap;overflow:visible;border-right:1px solid var(--rule)}
+html[data-mode="computer"] #notesPane{grid-column:1;grid-row:2;border-right:1px solid var(--rule)}
+html[data-mode="computer"] #notesPane .inner{padding-inline:14px;gap:12px}
+html[data-mode="computer"] #newNoteBtn{right:auto;left:14px;bottom:14px}
+html[data-mode="computer"] .nread{grid-column:2;grid-row:1/-1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+html[data-mode="computer"] .nread .reader{position:relative;inset:auto;flex:1;min-height:0;z-index:auto}
+html[data-mode="computer"] .nread .otabs .ot.home{display:none}
+html[data-mode="computer"] .nempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;color:var(--muted)}
+html[data-mode="computer"] .nempty svg{width:44px;height:44px;stroke:var(--rule);fill:none;stroke-width:1.4;stroke-linejoin:round}
+html[data-mode="computer"] .nempty p{margin:0}
+html[data-mode="computer"] .reader:not([hidden])~.nempty{display:none}
+html[data-mode="computer"] #noteList .row[aria-current="true"]{background:var(--chip);box-shadow:inset 3px 0 0 var(--key)}
+html[data-mode="computer"] .row:hover,html[data-mode="computer"] .card:hover{background:var(--chip)}
+html[data-mode="computer"] .otabs .otl:hover{color:var(--ink)}
+/* NPCs: the character sheet docks on the right while the roster stays usable */
+html[data-mode="computer"] #v-npcs{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+html[data-mode="computer"] #v-npcs:has(#sheet:not([hidden])){grid-template-columns:minmax(260px,1fr) minmax(0,min(58%,680px))}
+html[data-mode="computer"] #v-npcs #sheet .shead{min-width:0}
+html[data-mode="computer"] #npcStrip{grid-column:1;grid-row:1}
+html[data-mode="computer"] #npcTabs{grid-column:1;grid-row:2}
+html[data-mode="computer"] #npcPane{grid-column:1;grid-row:3}
+html[data-mode="computer"] #addBtn{right:auto;left:16px}
+html[data-mode="computer"] #v-npcs #sheet{grid-column:2;grid-row:1/-1;position:relative;inset:auto;width:auto;z-index:auto;padding:0;min-height:0;box-shadow:-6px 0 18px -12px var(--shadow)}
+html[data-mode="computer"] #scrim{display:none!important}
+html[data-mode="computer"] .sform .inner{max-width:none}/* ---------- NPCs ---------- */
 .totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
 .totals div{background:var(--panel);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .totals b{font-family:var(--f-mono);font-size:28px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -484,6 +523,7 @@ textarea.zc-in{font-family:var(--f-mono);font-size:16px;line-height:1.5;min-heig
         </div>
       </div>
       <button class="btn fab" id="newNoteBtn" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New note</button>
+      <div class="nread" id="nread">
       <div class="reader" id="reader" hidden>
         <div class="rhead">
           <button class="back" id="readerBack" type="button"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="backLbl">Back</span></button>
@@ -538,6 +578,8 @@ textarea.zc-in{font-family:var(--f-mono);font-size:16px;line-height:1.5;min-heig
             <div class="list" id="histList" hidden></div>
           </form>
         </div>
+      </div>
+      <div class="nempty" id="noteEmpty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/></svg><p>Pick a note from the list to read it here.</p><p class="sub">Press <kbd>/</kbd> to search. Open notes stay in tabs along the top.</p></div>
       </div>
       </div>
     </section>
@@ -672,10 +714,10 @@ textarea.zc-in{font-family:var(--f-mono);font-size:16px;line-height:1.5;min-heig
   </div>
 
   <nav class="tabbar" role="tablist" aria-label="Sections">
-    <button type="button" role="tab" data-v="notes" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/></svg>Notes</button>
-    <button type="button" role="tab" data-v="npcs" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.3 1.2 5 4.3"/></svg>NPCs</button>
-    <button type="button" role="tab" data-v="graph" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.4"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="2.8"/><circle cx="19.5" cy="16" r="1.6"/><path d="M8 8.2l2.6 6.4M16.2 7l-3 7.6M8.3 6.7l7.7-.6M14.8 16.6l3.2-.4"/></svg>Graph</button>
-    <button type="button" role="tab" data-v="island" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 16c2-6 5-10 8-10s6 4 8 10"/><path d="M3 19c3-1.5 6-1.5 9 0s6 1.5 9 0"/></svg>Island</button>
+    <button type="button" role="tab" data-v="notes" data-key="Alt+1" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/></svg>Notes</button>
+    <button type="button" role="tab" data-v="npcs" data-key="Alt+2" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.3 1.2 5 4.3"/></svg>NPCs</button>
+    <button type="button" role="tab" data-v="graph" data-key="Alt+3" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.4"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="2.8"/><circle cx="19.5" cy="16" r="1.6"/><path d="M8 8.2l2.6 6.4M16.2 7l-3 7.6M8.3 6.7l7.7-.6M14.8 16.6l3.2-.4"/></svg>Graph</button>
+    <button type="button" role="tab" data-v="island" data-key="Alt+4" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 16c2-6 5-10 8-10s6 4 8 10"/><path d="M3 19c3-1.5 6-1.5 9 0s6 1.5 9 0"/></svg>Island</button>
   </nav>
 </div>
 
@@ -950,7 +992,7 @@ function noteTabs(){
   const btn = (id, name, n) => `<button type="button" role="tab" data-g="${id}" aria-selected="${id === group}">${name}${n === '' ? '' : `<span class="n">${n}</span>`}</button>`;
   $('noteTabs').innerHTML = btn('recent', 'Recent', '') + GROUPS.map(g => btn(g.id, g.name, live.filter(n => groupOf(n) === g).length)).join('') + (trash ? btn('trash', 'Trash', trash) : '');
 }
-$('noteTabs').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; group = b.dataset.g; store.set('vael.noteGroup', group); $('noteSearch').value = ''; noteTabs(); drawNoteList(); $('notesPane').scrollTop = 0; });
+$('noteTabs').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; group = b.dataset.g; store.set('vael.noteGroup', group); $('noteSearch').value = ''; noteTabs(); drawNoteList(); markCurrentRow(); $('notesPane').scrollTop = 0; });
 
 function rowFor(n, snippet){
   const st = n.status;
@@ -988,8 +1030,8 @@ function drawNoteList(){
   });
   $('noteList').innerHTML = list.map(n => rowFor(n)).join('') || empty(notesReadOnly ? 'No notes here yet.' : 'No notes here yet. Tap New note to write the first one.');
 }
-$('noteSearch').addEventListener('input', drawNoteList);
-$('noteList').addEventListener('click', e => { const b = e.target.closest('[data-nid]'); if (b){ stack = []; openNote(b.dataset.nid, true); } });
+$('noteSearch').addEventListener('input', () => { drawNoteList(); markCurrentRow(); });
+$('noteList').addEventListener('click', e => { const b = e.target.closest('[data-nid]'); if (!b) return; if (nEdit && nEdit.id === b.dataset.nid) return; parkNoteEdit(); stack = []; openNote(b.dataset.nid, true); });
 
 // ---------- reading ----------
 // Wiki links become ordinary Markdown links with a private #wl: target, so the Markdown
@@ -1694,7 +1736,9 @@ function showNote(n, keepScroll){
   $('readerBody').insertAdjacentHTML('beforeend', connHtml(n) + (n.trashed ? '' : '<div><button type="button" class="chipbtn" data-graph="' + esc(n.id) + '">Show in graph</button></div>'));
   if (fold) $('openAll').addEventListener('click', e => { const all = [...holder.querySelectorAll('details.sec')], open = !all.every(d => d.open); all.forEach(d => d.open = open); e.currentTarget.textContent = open ? 'Close all sections' : 'Open all sections'; });
   const prev = stack.length > 1 ? byId.get(stack[stack.length - 2]) : null;
-  $('readerCrumb').textContent = prev ? 'Back to ' + prev.title : 'Back to the list';
+  // On a computer the list is already beside the note, so Back only shows when there is a note to go back to.
+  $('readerCrumb').textContent = prev ? 'Back to ' + prev.title : isComputer() ? '' : 'Back to the list';
+  $('readerBack').hidden = !prev && isComputer();
   pane.scrollTop = keepScroll ? top : 0;
   setHash('n-' + n.id);
   drawNoteStrip();
@@ -1763,7 +1807,32 @@ function drawNoteStrip(){
       return `<span class="ot${id === act ? ' on' : ''}"><button type="button" class="otl" data-ot="${esc(id)}" aria-current="${id === act}" title="${esc(t)}">${dot ? '<i class="dot" title="Unsaved changes"></i>' : ''}<span>${esc(t)}</span></button><button type="button" class="otx${armed ? ' armed' : ''}" data-otx="${esc(id)}" aria-label="Close ${esc(t)}">${armed ? 'Discard?' : '×'}</button></span>`;
     }).join('');
   const on = strip.querySelector('.ot.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  markCurrentRow();
 }
+// On a computer the list stays beside the open note, so the open note is highlighted in it.
+function markCurrentRow(){
+  const id = nEdit ? nEdit.id : !$('reader').hidden ? current : null;
+  for (const b of document.querySelectorAll('#noteList [data-nid]')) b.setAttribute('aria-current', String(b.dataset.nid === id));
+}
+
+// ---------- phone / computer layout ----------
+// shell.js sets html[data-mode] to "phone" or "computer" and fires vael:mode when it changes. The CSS does most of
+// the work; these few pieces move: on a computer the open-note tabs sit above the reading column, and the NPC sheet
+// docks inside the NPC screen instead of covering the whole window.
+const isComputer = () => document.documentElement.getAttribute('data-mode') === 'computer';
+function placeForMode(){
+  const strip = $('noteStrip'), sheet = $('sheet');
+  if (isComputer()){ if (strip.parentElement !== $('nread')) $('nread').prepend(strip); if (sheet.parentElement !== $('v-npcs')) $('v-npcs').appendChild(sheet); }
+  else { if (strip.parentElement !== $('v-notes')) $('v-notes').prepend(strip); if (sheet.parentElement !== document.body) $('scrim').after(sheet); }
+  graphChanged();
+}
+window.addEventListener('vael:mode', placeForMode);
+// Keyboard on a computer: / searches the notes, Alt+1 to Alt+4 switch screens.
+document.addEventListener('keydown', e => {
+  const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
+  if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-4]$/.test(e.key)){ const v = ['notes', 'npcs', 'graph', 'island'][Number(e.key) - 1]; e.preventDefault(); showView(v); return; }
+  if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && !$('v-notes').hidden){ e.preventDefault(); if (!isComputer() && !$('reader').hidden && !nEdit) closeReader(); $('noteSearch').focus(); $('noteSearch').select(); }
+});
 // Leave the note being edited without losing anything: its text stays as a draft and the tab remembers it.
 function parkNoteEdit(){
   if (!nEdit) return true;
@@ -1844,7 +1913,7 @@ function startEdit(n, preset){
   addNoteTab(n ? n.id : NEW_TAB);
   $('reader').hidden = false; $('readerBody').hidden = true; $('editor').hidden = false;
   $('editBtn').hidden = true; $('saveNoteBtn').hidden = false; $('saveNoteBtn').disabled = false;
-  $('readerCrumb').textContent = n ? 'Editing' : 'New note';
+  $('readerCrumb').textContent = n ? 'Editing' : 'New note'; $('readerBack').hidden = false;
   $('trashBtn').hidden = !n; $('histBtn').hidden = !n; $('histList').hidden = true;
   resetNoteArms(); setPreview(false);
   $('readerPane').scrollTop = 0;
@@ -2170,7 +2239,10 @@ const HELP = [
 <li>A <span class="dotk"></span> dot means that tab has changes you haven't saved. They're kept on this device, and the note or sheet opens straight back into editing when you return to it.</li>
 <li>Closing a tab with unsaved changes asks first: tap <b>Discard?</b> to drop them.</li>
 </ul>
-<p>Open tabs are remembered on this device, so they're still there after you reload.</p>`],
+<p>Open tabs are remembered on this device, so they're still there after you reload.</p>
+<h3>Phone and computer</h3>
+<p>The app picks its layout from the device. On a phone or tablet the sections sit in a bar along the bottom and a note fills the screen. On a computer (a wide window with a mouse or trackpad) they sit in a sidebar on the left, the note list stays beside the open note, and an NPC sheet opens beside the roster. To pick one yourself, open <b>Settings</b> (the gear) and change <b>Layout</b>.</p>
+<p>Computer shortcuts: <kbd>/</kbd> searches the notes, and <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> switch between Notes, NPCs, Graph and Island.</p>`],
   ['writing', 'Writing notes', () => `
 <p>Tap <b>Edit</b> on a note, or <b>New note</b> in the list. The boxes above the text set the note's <b>Section</b> (which group it's listed in) and its <b>Status</b> (Draft, Canon, Future scope or Archived), which shows as a coloured label.</p>
 <h3>The toolbar</h3>
@@ -2483,6 +2555,7 @@ new MutationObserver(gRetheme).observe(document.documentElement, { attributes: t
 if (graphOpen()) requestAnimationFrame(openGraph);
 
 // ---------- data ----------
+placeForMode();
 refreshLists();
 (async () => {
   const db = typeof claude !== 'undefined' ? await claude.use('db') : null;

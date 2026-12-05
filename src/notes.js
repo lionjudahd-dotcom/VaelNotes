@@ -111,7 +111,7 @@ function noteTabs(){
   const btn = (id, name, n) => `<button type="button" role="tab" data-g="${id}" aria-selected="${id === group}">${name}${n === '' ? '' : `<span class="n">${n}</span>`}</button>`;
   $('noteTabs').innerHTML = btn('recent', 'Recent', '') + GROUPS.map(g => btn(g.id, g.name, live.filter(n => groupOf(n) === g).length)).join('') + (trash ? btn('trash', 'Trash', trash) : '');
 }
-$('noteTabs').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; group = b.dataset.g; store.set('vael.noteGroup', group); $('noteSearch').value = ''; noteTabs(); drawNoteList(); $('notesPane').scrollTop = 0; });
+$('noteTabs').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (!b) return; group = b.dataset.g; store.set('vael.noteGroup', group); $('noteSearch').value = ''; noteTabs(); drawNoteList(); markCurrentRow(); $('notesPane').scrollTop = 0; });
 
 function rowFor(n, snippet){
   const st = n.status;
@@ -149,8 +149,8 @@ function drawNoteList(){
   });
   $('noteList').innerHTML = list.map(n => rowFor(n)).join('') || empty(notesReadOnly ? 'No notes here yet.' : 'No notes here yet. Tap New note to write the first one.');
 }
-$('noteSearch').addEventListener('input', drawNoteList);
-$('noteList').addEventListener('click', e => { const b = e.target.closest('[data-nid]'); if (b){ stack = []; openNote(b.dataset.nid, true); } });
+$('noteSearch').addEventListener('input', () => { drawNoteList(); markCurrentRow(); });
+$('noteList').addEventListener('click', e => { const b = e.target.closest('[data-nid]'); if (!b) return; if (nEdit && nEdit.id === b.dataset.nid) return; parkNoteEdit(); stack = []; openNote(b.dataset.nid, true); });
 
 // ---------- reading ----------
 // Wiki links become ordinary Markdown links with a private #wl: target, so the Markdown
@@ -855,7 +855,9 @@ function showNote(n, keepScroll){
   $('readerBody').insertAdjacentHTML('beforeend', connHtml(n) + (n.trashed ? '' : '<div><button type="button" class="chipbtn" data-graph="' + esc(n.id) + '">Show in graph</button></div>'));
   if (fold) $('openAll').addEventListener('click', e => { const all = [...holder.querySelectorAll('details.sec')], open = !all.every(d => d.open); all.forEach(d => d.open = open); e.currentTarget.textContent = open ? 'Close all sections' : 'Open all sections'; });
   const prev = stack.length > 1 ? byId.get(stack[stack.length - 2]) : null;
-  $('readerCrumb').textContent = prev ? 'Back to ' + prev.title : 'Back to the list';
+  // On a computer the list is already beside the note, so Back only shows when there is a note to go back to.
+  $('readerCrumb').textContent = prev ? 'Back to ' + prev.title : isComputer() ? '' : 'Back to the list';
+  $('readerBack').hidden = !prev && isComputer();
   pane.scrollTop = keepScroll ? top : 0;
   setHash('n-' + n.id);
   drawNoteStrip();
@@ -924,7 +926,32 @@ function drawNoteStrip(){
       return `<span class="ot${id === act ? ' on' : ''}"><button type="button" class="otl" data-ot="${esc(id)}" aria-current="${id === act}" title="${esc(t)}">${dot ? '<i class="dot" title="Unsaved changes"></i>' : ''}<span>${esc(t)}</span></button><button type="button" class="otx${armed ? ' armed' : ''}" data-otx="${esc(id)}" aria-label="Close ${esc(t)}">${armed ? 'Discard?' : '×'}</button></span>`;
     }).join('');
   const on = strip.querySelector('.ot.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  markCurrentRow();
 }
+// On a computer the list stays beside the open note, so the open note is highlighted in it.
+function markCurrentRow(){
+  const id = nEdit ? nEdit.id : !$('reader').hidden ? current : null;
+  for (const b of document.querySelectorAll('#noteList [data-nid]')) b.setAttribute('aria-current', String(b.dataset.nid === id));
+}
+
+// ---------- phone / computer layout ----------
+// shell.js sets html[data-mode] to "phone" or "computer" and fires vael:mode when it changes. The CSS does most of
+// the work; these few pieces move: on a computer the open-note tabs sit above the reading column, and the NPC sheet
+// docks inside the NPC screen instead of covering the whole window.
+const isComputer = () => document.documentElement.getAttribute('data-mode') === 'computer';
+function placeForMode(){
+  const strip = $('noteStrip'), sheet = $('sheet');
+  if (isComputer()){ if (strip.parentElement !== $('nread')) $('nread').prepend(strip); if (sheet.parentElement !== $('v-npcs')) $('v-npcs').appendChild(sheet); }
+  else { if (strip.parentElement !== $('v-notes')) $('v-notes').prepend(strip); if (sheet.parentElement !== document.body) $('scrim').after(sheet); }
+  graphChanged();
+}
+window.addEventListener('vael:mode', placeForMode);
+// Keyboard on a computer: / searches the notes, Alt+1 to Alt+4 switch screens.
+document.addEventListener('keydown', e => {
+  const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
+  if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-4]$/.test(e.key)){ const v = ['notes', 'npcs', 'graph', 'island'][Number(e.key) - 1]; e.preventDefault(); showView(v); return; }
+  if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && !$('v-notes').hidden){ e.preventDefault(); if (!isComputer() && !$('reader').hidden && !nEdit) closeReader(); $('noteSearch').focus(); $('noteSearch').select(); }
+});
 // Leave the note being edited without losing anything: its text stays as a draft and the tab remembers it.
 function parkNoteEdit(){
   if (!nEdit) return true;
@@ -1005,7 +1032,7 @@ function startEdit(n, preset){
   addNoteTab(n ? n.id : NEW_TAB);
   $('reader').hidden = false; $('readerBody').hidden = true; $('editor').hidden = false;
   $('editBtn').hidden = true; $('saveNoteBtn').hidden = false; $('saveNoteBtn').disabled = false;
-  $('readerCrumb').textContent = n ? 'Editing' : 'New note';
+  $('readerCrumb').textContent = n ? 'Editing' : 'New note'; $('readerBack').hidden = false;
   $('trashBtn').hidden = !n; $('histBtn').hidden = !n; $('histList').hidden = true;
   resetNoteArms(); setPreview(false);
   $('readerPane').scrollTop = 0;
@@ -1331,7 +1358,10 @@ const HELP = [
 <li>A <span class="dotk"></span> dot means that tab has changes you haven't saved. They're kept on this device, and the note or sheet opens straight back into editing when you return to it.</li>
 <li>Closing a tab with unsaved changes asks first: tap <b>Discard?</b> to drop them.</li>
 </ul>
-<p>Open tabs are remembered on this device, so they're still there after you reload.</p>`],
+<p>Open tabs are remembered on this device, so they're still there after you reload.</p>
+<h3>Phone and computer</h3>
+<p>The app picks its layout from the device. On a phone or tablet the sections sit in a bar along the bottom and a note fills the screen. On a computer (a wide window with a mouse or trackpad) they sit in a sidebar on the left, the note list stays beside the open note, and an NPC sheet opens beside the roster. To pick one yourself, open <b>Settings</b> (the gear) and change <b>Layout</b>.</p>
+<p>Computer shortcuts: <kbd>/</kbd> searches the notes, and <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> switch between Notes, NPCs, Graph and Island.</p>`],
   ['writing', 'Writing notes', () => `
 <p>Tap <b>Edit</b> on a note, or <b>New note</b> in the list. The boxes above the text set the note's <b>Section</b> (which group it's listed in) and its <b>Status</b> (Draft, Canon, Future scope or Archived), which shows as a coloured label.</p>
 <h3>The toolbar</h3>
@@ -1418,6 +1448,7 @@ $('helpBody').addEventListener('click', e => { if (e.target.closest('a.wl')) e.p
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('helpSheet').hidden){ closeHelp(); e.stopImmediatePropagation(); } }, true);
 
 // ---------- data ----------
+placeForMode();
 refreshLists();
 (async () => {
   const db = typeof claude !== 'undefined' ? await claude.use('db') : null;

@@ -11,17 +11,33 @@
   const iso = t => { const d = new Date(t); return isNaN(d) ? '' : d.toISOString(); };
 
   // ---------- look: theme and text size ----------
-  const prefs = Object.assign({ theme: 'system', text: 'm' }, readJSON('vael.prefs') || {});
+  const prefs = Object.assign({ theme: 'system', text: 'm', layout: 'auto' }, readJSON('vael.prefs') || {});
   const darkQuery = matchMedia('(prefers-color-scheme: dark)');
   function applyPrefs(){
     const r = document.documentElement;
     if (prefs.theme === 'system') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', prefs.theme);
     r.setAttribute('data-text', prefs.text);
+    applyMode();
     const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && darkQuery.matches), m = document.querySelector('meta[name="theme-color"]');
     if (m) m.content = dark ? '#1A211E' : '#FAFAF5';
   }
   function setPref(k, v){ prefs[k] = v; ls.set('vael.prefs', JSON.stringify(prefs)); applyPrefs(); }
+  // Phone or computer layout. Automatic picks the computer layout on a screen at least 900 px wide that has a mouse
+  // or trackpad, and the phone layout on touch screens and narrow windows. Settings can force either one.
+  const mouseQuery = matchMedia('(hover: hover) and (pointer: fine)');
+  function layoutMode(){ return prefs.layout === 'phone' || prefs.layout === 'computer' ? prefs.layout : matchMedia('(hover: hover) and (pointer: fine)').matches && window.innerWidth >= 900 ? 'computer' : 'phone'; }
+  function applyMode(){
+    const r = document.documentElement, m = layoutMode();
+    if (r.getAttribute('data-mode') === m) return;
+    r.setAttribute('data-mode', m);
+    window.dispatchEvent(new CustomEvent('vael:mode', { detail: m }));
+  }
+  window.vaelMode = () => document.documentElement.getAttribute('data-mode') || 'phone';
   applyPrefs(); darkQuery.addEventListener('change', applyPrefs);
+  mouseQuery.addEventListener('change', applyMode);
+  matchMedia('(min-width: 900px)').addEventListener('change', applyMode);
+  window.addEventListener('load', applyMode); document.addEventListener('visibilitychange', applyMode);
+  let modeTimer = 0; window.addEventListener('resize', () => { clearTimeout(modeTimer); modeTimer = setTimeout(applyMode, 150); });
 
   // ---------- database layer ----------
   const sb = window.supabase && CFG.url && CFG.key ? window.supabase.createClient(CFG.url, CFG.key) : null;
@@ -322,6 +338,7 @@
       <div class="sform"><div class="inner">
         <section class="setsec"><p class="label">Appearance</p>
           <div class="fld">Theme<div class="segbtn" id="setTheme"><button type="button" data-v="system">Match device</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+          <div class="fld">Layout<div class="segbtn" id="setLayout"><button type="button" data-v="auto">Automatic</button><button type="button" data-v="phone">Phone</button><button type="button" data-v="computer">Computer</button></div><span class="help">Automatic uses the computer layout on a wide screen with a mouse, and the phone layout on touch screens.</span></div>
           <div class="fld">Reading text size<div class="segbtn" id="setText"><button type="button" data-v="s">Small</button><button type="button" data-v="m">Normal</button><button type="button" data-v="l">Large</button></div></div>
         </section>
         <section class="setsec" id="setYou"><p class="label">You</p>
@@ -357,6 +374,7 @@
   const markSeg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
   $('setTheme').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ setPref('theme', b.dataset.v); markSeg('setTheme', prefs.theme); } });
   $('setText').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ setPref('text', b.dataset.v); markSeg('setText', prefs.text); } });
+  $('setLayout').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b){ setPref('layout', b.dataset.v); markSeg('setLayout', prefs.layout); } });
   const isOwner = () => !!S.me && S.me.role === 'owner' && !S.offline;
   const ROLE = { owner: 'Owner', editor: 'Writer', viewer: 'Reader' };
   let invites = [];
@@ -453,7 +471,7 @@
     $('installTip').textContent = standalone ? 'Vael Notes is installed on this device.' : ios ? 'To install on iPhone or iPad: open this page in Safari, tap the Share button, then “Add to Home Screen”.' : 'To install: use the button below if it shows, or your browser\'s menu, then “Install app” or “Add to Home screen”.';
   }
   function openSettings(){
-    markSeg('setTheme', prefs.theme); markSeg('setText', prefs.text); smsg('');
+    markSeg('setTheme', prefs.theme); markSeg('setText', prefs.text); markSeg('setLayout', prefs.layout); smsg('');
     $('setWho').textContent = S.me ? `Signed in as ${S.me.email} · ${ROLE[S.me.role] || S.me.role}${S.offline ? ' · offline' : ''}` : '';
     $('setName').value = S.me ? (S.me.display_name || '') : ''; $('setOut').textContent = 'Sign out'; $('setOut').classList.remove('armed'); $('invBox').hidden = true;
     installTip(); drawPeople(); loadPeople();

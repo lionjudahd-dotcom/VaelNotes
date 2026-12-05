@@ -32,7 +32,7 @@ $head = @'
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script>try{var p=JSON.parse(localStorage.getItem('vael.prefs')||'{}');if(p.theme&&p.theme!=='system')document.documentElement.setAttribute('data-theme',p.theme);if(p.text)document.documentElement.setAttribute('data-text',p.text)}catch(e){}</script>
+<script>try{var p=JSON.parse(localStorage.getItem('vael.prefs')||'{}');if(p.theme&&p.theme!=='system')document.documentElement.setAttribute('data-theme',p.theme);if(p.text)document.documentElement.setAttribute('data-text',p.text);document.documentElement.setAttribute('data-mode',p.layout==='phone'||p.layout==='computer'?p.layout:matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=900?'computer':'phone')}catch(e){}</script>
 '@ -replace "`r`n", "`n"
 $t = Swap $t '<title>Vael Awakening</title>' $head.TrimEnd()
 $t = Swap $t "</style>`n</head>" "</style>`n<link rel=`"stylesheet`" href=`"shell.css`">`n</head>"

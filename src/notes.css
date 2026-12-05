@@ -130,4 +130,44 @@ textarea.zc-in{font-family:var(--f-mono);font-size:16px;line-height:1.5;min-heig
 .gsel b{font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gsel span{font-size:13px;color:var(--muted)}
 .gsel.idle b{font-weight:500;font-size:14.5px;white-space:normal}
-
+/* ---------- computer layout (html[data-mode="computer"], set by shell.js) ----------
+   A sidebar instead of the bottom tab bar, the note list and the note side by side, and the NPC sheet docked
+   beside the roster instead of covering it. The phone layout is everything above this. */
+.nempty{display:none}
+kbd{font-family:var(--f-mono);font-size:.85em;padding:1px 6px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;background:var(--panel)}
+html[data-mode="computer"] .app{display:grid;grid-template-columns:216px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+html[data-mode="computer"] .topbar{grid-column:1/-1;grid-row:1}
+html[data-mode="computer"] .appbanner{grid-column:1/-1;grid-row:2}
+html[data-mode="computer"] .views{grid-column:2;grid-row:3}
+html[data-mode="computer"] .tabbar{grid-column:1;grid-row:3;display:flex;flex-direction:column;gap:2px;padding:12px 10px;border-top:0;border-right:1px solid var(--rule)}
+html[data-mode="computer"] .tabbar button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;font-size:15.5px;letter-spacing:0;color:var(--muted)}
+html[data-mode="computer"] .tabbar button:hover{background:var(--chip);color:var(--ink)}
+html[data-mode="computer"] .tabbar button[aria-selected="true"]{background:var(--chip);color:var(--ink);box-shadow:inset 3px 0 0 var(--key)}
+html[data-mode="computer"] .tabbar button::after{content:attr(data-key);margin-left:auto;font-family:var(--f-mono);font-size:11.5px;color:var(--muted);opacity:.7}
+/* notes: list on the left, the open note on the right */
+html[data-mode="computer"] #v-notes .nbody{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+html[data-mode="computer"] #noteTabs{grid-column:1;grid-row:1;flex-wrap:wrap;overflow:visible;border-right:1px solid var(--rule)}
+html[data-mode="computer"] #notesPane{grid-column:1;grid-row:2;border-right:1px solid var(--rule)}
+html[data-mode="computer"] #notesPane .inner{padding-inline:14px;gap:12px}
+html[data-mode="computer"] #newNoteBtn{right:auto;left:14px;bottom:14px}
+html[data-mode="computer"] .nread{grid-column:2;grid-row:1/-1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+html[data-mode="computer"] .nread .reader{position:relative;inset:auto;flex:1;min-height:0;z-index:auto}
+html[data-mode="computer"] .nread .otabs .ot.home{display:none}
+html[data-mode="computer"] .nempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;color:var(--muted)}
+html[data-mode="computer"] .nempty svg{width:44px;height:44px;stroke:var(--rule);fill:none;stroke-width:1.4;stroke-linejoin:round}
+html[data-mode="computer"] .nempty p{margin:0}
+html[data-mode="computer"] .reader:not([hidden])~.nempty{display:none}
+html[data-mode="computer"] #noteList .row[aria-current="true"]{background:var(--chip);box-shadow:inset 3px 0 0 var(--key)}
+html[data-mode="computer"] .row:hover,html[data-mode="computer"] .card:hover{background:var(--chip)}
+html[data-mode="computer"] .otabs .otl:hover{color:var(--ink)}
+/* NPCs: the character sheet docks on the right while the roster stays usable */
+html[data-mode="computer"] #v-npcs{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+html[data-mode="computer"] #v-npcs:has(#sheet:not([hidden])){grid-template-columns:minmax(260px,1fr) minmax(0,min(58%,680px))}
+html[data-mode="computer"] #v-npcs #sheet .shead{min-width:0}
+html[data-mode="computer"] #npcStrip{grid-column:1;grid-row:1}
+html[data-mode="computer"] #npcTabs{grid-column:1;grid-row:2}
+html[data-mode="computer"] #npcPane{grid-column:1;grid-row:3}
+html[data-mode="computer"] #addBtn{right:auto;left:16px}
+html[data-mode="computer"] #v-npcs #sheet{grid-column:2;grid-row:1/-1;position:relative;inset:auto;width:auto;z-index:auto;padding:0;min-height:0;box-shadow:-6px 0 18px -12px var(--shadow)}
+html[data-mode="computer"] #scrim{display:none!important}
+html[data-mode="computer"] .sform .inner{max-width:none}
