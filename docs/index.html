@@ -2222,40 +2222,46 @@ async function purgeNote(btn){
 // The "?" in the top bar (and next to the editing tools) opens this guide. The "You type / You see" examples are
 // rendered by the same code that shows notes, so they always match what a note really looks like.
 const helpEx = rows => `<div class="tbl"><table class="hx"><thead><tr><th>You type</th><th>You see</th></tr></thead><tbody>${rows.map(([md, tip]) => `<tr><td><code>${esc(md).replace(/\n/g, '<br>')}</code>${tip ? `<small>${tip}</small>` : ''}</td><td class="prose">${renderMd(md)}</td></tr>`).join('')}</tbody></table></div>`;
+// The guide is written for the layout in use: "click" and the sidebar on a computer, "tap" and the bottom bar on a
+// phone. hx() gives the words for the current layout; each topic is built when it's shown, and again if the layout changes.
+const hx = () => { const pc = isComputer(); return { pc, tap: pc ? 'click' : 'tap', Tap: pc ? 'Click' : 'Tap' }; };
 const HELP = [
-  ['start', 'Getting around', () => `
-<p>Vael Notes keeps the design notes, the NPC roster and the island map in one place. Everything saves for the whole team as soon as you tap <b>Save</b>.</p>
-<h3>The four tabs at the bottom</h3>
+  ['start', 'Getting around', () => { const { pc, tap, Tap } = hx(); return `
+<p>Vael Notes keeps the design notes, the NPC roster and the island map in one place. Everything saves for the whole team as soon as you ${tap} <b>Save</b>.</p>
+<h3>${pc ? 'The sidebar' : 'The four tabs at the bottom'}</h3>
 <ul>
-<li><b>Notes:</b> the design notes, sorted into groups (Canon, Game design, Combat, Magic and so on). <b>Recent</b> shows what changed last, and the search box looks through every note.</li>
-<li><b>NPCs:</b> everyone on the island. Each NPC has a character sheet.</li>
+<li><b>Notes:</b> the design notes, sorted into groups (Canon, Game design, Combat, Magic and so on). <b>Recent</b> shows what changed last, and the search box looks through every note.${pc ? ' The list stays on the left and the note you open shows beside it.' : ''}</li>
+<li><b>NPCs:</b> everyone on the island. Each NPC has a character sheet${pc ? ', which opens beside the roster' : ''}.</li>
 <li><b>Graph:</b> a map of how notes and NPCs link to each other.</li>
 <li><b>Island:</b> the to-scale plan of Vael Island.</li>
 </ul>
+${pc ? '<p>Shortcuts: <kbd>/</kbd> jumps to the note search, and <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> switch between Notes, NPCs, Graph and Island.</p>' : ''}
 <h3>Tabs for open notes and NPCs</h3>
-<p>Every note you open gets a tab along the top of the Notes screen, so you can jump between notes without searching again. <b>All notes</b> on the left takes you back to the list. NPC sheets work the same way: each NPC you open gets a tab at the top of the sheet.</p>
+<p>Every note you open gets a tab along the top of the ${pc ? 'reading side' : 'Notes screen'}, so you can jump between notes without searching again.${pc ? '' : ' <b>All notes</b> on the left takes you back to the list.'} NPC sheets work the same way: each NPC you open gets a tab at the top of the sheet.</p>
 <ul>
-<li>Tap <b>×</b> on a tab to close it. A middle click closes it too.</li>
+<li>${Tap} <b>×</b> on a tab to close it.${pc ? ' A middle click closes it too.' : ''}</li>
 <li>A <span class="dotk"></span> dot means that tab has changes you haven't saved. They're kept on this device, and the note or sheet opens straight back into editing when you return to it.</li>
-<li>Closing a tab with unsaved changes asks first: tap <b>Discard?</b> to drop them.</li>
+<li>Closing a tab with unsaved changes asks first: ${tap} <b>Discard?</b> to drop them.</li>
 </ul>
 <p>Open tabs are remembered on this device, so they're still there after you reload.</p>
-<h3>Phone and computer</h3>
-<p>The app picks its layout from the device. On a phone or tablet the sections sit in a bar along the bottom and a note fills the screen. On a computer (a wide window with a mouse or trackpad) they sit in a sidebar on the left, the note list stays beside the open note, and an NPC sheet opens beside the roster. To pick one yourself, open <b>Settings</b> (the gear) and change <b>Layout</b>.</p>
-<p>Computer shortcuts: <kbd>/</kbd> searches the notes, and <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> switch between Notes, NPCs, Graph and Island.</p>`],
-  ['writing', 'Writing notes', () => `
-<p>Tap <b>Edit</b> on a note, or <b>New note</b> in the list. The boxes above the text set the note's <b>Section</b> (which group it's listed in) and its <b>Status</b> (Draft, Canon, Future scope or Archived), which shows as a coloured label.</p>
+<h3>${pc ? 'Computer layout' : 'Phone layout'}</h3>
+<p>${pc
+  ? 'You\'re using the computer layout, which the app picks for a wide window with a mouse or trackpad. On a phone or tablet it switches to the phone layout, with the sections in a bar along the bottom and each note filling the screen.'
+  : 'You\'re using the phone layout, which the app picks for touch screens and narrow windows. On a computer it switches to the computer layout, with a sidebar, the note list beside the open note and NPC sheets beside the roster.'}
+To choose one yourself, open <b>Settings</b> (the gear) and change <b>Layout</b>.</p>`; }],
+  ['writing', 'Writing notes', () => { const { pc, tap, Tap } = hx(); return `
+<p>${Tap} <b>Edit</b> on a note, or <b>New note</b> ${pc ? 'under the list' : 'in the list'}. The boxes above the text set the note's <b>Section</b> (which group it's listed in) and its <b>Status</b> (Draft, Canon, Future scope or Archived), which shows as a coloured label.</p>
 <h3>The toolbar</h3>
 <ul>
-<li><b>Text / Section / Heading / Quote:</b> the first box sets what the current line is. A <b>Section</b> becomes a heading you can tap to fold open and shut; a note with three or more sections starts folded. A <b>Heading</b> is a smaller title inside a section.</li>
-<li><b>B</b> and <b>I</b> make the selected text bold or italic. With nothing selected they work on the word the cursor is in. Tap again to undo it.</li>
-<li>The three list buttons make <b>bullets</b>, a <b>numbered list</b> or a <b>checklist</b>. They work on every line you've selected, and tapping again turns the list back into plain lines. Press Return to start the next item; press it on an empty item to end the list.</li>
+<li><b>Text / Section / Heading / Quote:</b> the first box sets what the current line is. A <b>Section</b> becomes a heading you can ${tap} to fold open and shut; a note with three or more sections starts folded. A <b>Heading</b> is a smaller title inside a section.</li>
+<li><b>B</b> and <b>I</b> make the selected text bold or italic. With nothing selected they work on the word the cursor is in. ${Tap} again to undo it.</li>
+<li>The three list buttons make <b>bullets</b>, a <b>numbered list</b> or a <b>checklist</b>. They work on every line you've selected, and ${tap}ping again turns the list back into plain lines. Press ${pc ? 'Enter' : 'Return'} to start the next item; press it on an empty item to end the list.</li>
 <li><b>Table</b> adds a small table to fill in.</li>
 <li><b>Link</b> connects a note or an NPC (see the Links tab).</li>
 <li><b>Undo</b> and <b>Redo</b> step back and forward through your changes, toolbar changes included.</li>
 <li><b>Write / Preview</b> switches between the text and how it will look.</li>
 </ul>
-<p>Keyboard shortcuts: Ctrl+B bold, Ctrl+I italic, Ctrl+K link, Ctrl+Z undo, Ctrl+S save.</p>
+${pc ? '<p>Keyboard shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>S</kbd> save.</p>' : ''}
 <h3>What the marks mean</h3>
 <p>The toolbar types these marks for you, but you can type them yourself too:</p>
 ${helpEx([
@@ -2271,46 +2277,46 @@ ${helpEx([
 ])}
 <h3>Saving, history and the trash</h3>
 <ul>
-<li>Nothing is shared until you tap <b>Save</b>. While you type, a draft is kept on this device, so a closed tab or a dropped connection doesn't lose your text.</li>
-<li><b>History</b> lists earlier versions of the note. Load one and tap Save to bring it back.</li>
+<li>Nothing is shared until you ${tap} <b>Save</b>${pc ? ' (or press <kbd>Ctrl</kbd>+<kbd>S</kbd>)' : ''}. While you type, a draft is kept on this device, so a closed tab or a dropped connection doesn't lose your text.</li>
+<li><b>History</b> lists earlier versions of the note. Load one and ${tap} Save to bring it back.</li>
 <li><b>Move to trash</b> hides a note. Restore it from the <b>Trash</b> group, or delete it for good from there.</li>
 <li>If someone else saves the same note while you're editing, you'll see a warning. Saving keeps their version in History.</li>
-</ul>`],
-  ['links', 'Links', () => `
-<p>Links connect notes and NPCs to each other. Each one shows up in the reader as a tappable word, under <b>Connections</b> at the bottom of a note or an NPC sheet, and as a line on the Graph.</p>
+</ul>`; }],
+  ['links', 'Links', () => { const { pc, tap, Tap } = hx(); return `
+<p>Links connect notes and NPCs to each other. Each one shows up in the reader as a word you can ${tap}, under <b>Connections</b> at the bottom of a note or an NPC sheet, and as a line on the Graph.</p>
 <ul>
-<li>Type <code>[[</code>, or tap <b>Link</b>, and a list of matching notes and NPCs appears. Keep typing to narrow it down, then tap one or press Return.</li>
+<li>Type <code>[[</code>, or ${tap} <b>Link</b>${pc ? ' (<kbd>Ctrl</kbd>+<kbd>K</kbd>)' : ''}, and a list of matching notes and NPCs appears. Keep typing to narrow it down, then ${tap} one or press ${pc ? 'Enter' : 'Return'}.</li>
 <li><b>Notes</b> are linked by title: <code>${esc('[[Wallrun System]]')}</code>.</li>
 <li><b>NPCs</b> are linked by name. An NPC without a name is linked by its job: <code>${esc('[[Innkeeper]]')}</code>. When several NPCs share a name or a job, the place goes in brackets: <code>${esc('[[Guard captain (Port Town)]]')}</code>. The list picks the right form for you.</li>
 <li>To show different words, add them after a bar: <code>${esc('[[Wallrun System|wallrunning]]')}</code> shows “wallrunning”.</li>
-<li>You can link something that doesn't exist yet. It shows dashed, and tapping it lets you write that note.</li>
+<li>You can link something that doesn't exist yet. It shows dashed, and ${tap}ping it lets you write that note.</li>
 <li>Renaming a note or an NPC updates the links to it everywhere.</li>
 </ul>
 <h3>Linking NPCs to each other</h3>
-<p>On an NPC sheet, type <code>[[</code> in any text box, for example <b>Relationships</b> on the More tab: <code>${esc('Owes money to [[Innkeeper]]. Fears [[Gronek]].')}</code>. You can also tap <b>Link an NPC or note</b> under Connections on the Basics tab. The sheet's Connections list who this NPC links to, and which NPCs and notes mention them.</p>`],
-  ['npcs', 'NPCs', () => `
+<p>On an NPC sheet, type <code>[[</code> in any text box, for example <b>Relationships</b> on the More tab: <code>${esc('Owes money to [[Innkeeper]]. Fears [[Gronek]].')}</code>. You can also ${tap} <b>Link an NPC or note</b> under Connections on the Basics tab. The sheet's Connections list who this NPC links to, and which NPCs and notes mention them.</p>`; }],
+  ['npcs', 'NPCs', () => { const { pc, tap, Tap } = hx(); return `
 <ul>
 <li><b>Overview</b> counts the NPCs by tier and place, and shows how much is written.</li>
 <li><b>Write first</b> lists the key characters, one place at a time.</li>
 <li><b>Roster</b> lists everyone, with filters for place, job, tier and writing status. <b>Jobs</b> groups them by job.</li>
-<li>Tap an NPC to open their character sheet. Its tabs (Basics, Description, Story, Behavior, Schedule, More) hold everything about them. Tap <b>Save</b> to keep changes.</li>
-<li><b>Close</b> hides the sheet. Unsaved changes stay with that NPC's tab, marked with a dot, until you save or discard them.</li>
+<li>${Tap} an NPC to open their character sheet${pc ? ' on the right. The roster stays usable beside it, so you can open someone else without closing it' : ''}. Its tabs (Basics, Description, Story, Behavior, Schedule, More) hold everything about them. ${Tap} <b>Save</b>${pc ? ' (or press <kbd>Ctrl</kbd>+<kbd>S</kbd>)' : ''} to keep changes.</li>
+<li><b>Close</b>${pc ? ' (or <kbd>Esc</kbd>)' : ''} hides the sheet. Unsaved changes stay with that NPC's tab, marked with a dot, until you save or discard them.</li>
 <li><b>Tiers:</b> Key characters get a full backstory, Supporting ones a short bio, and Background NPCs a single line.</li>
-</ul>`],
-  ['graph', 'Graph', () => `
+</ul>`; }],
+  ['graph', 'Graph', () => { const { pc, tap, Tap } = hx(); return `
 <p>The Graph shows every note as a dot and every NPC as a square. Each line is a link between them. Dots are coloured by note group, and a dashed dot is something linked but not written yet.</p>
 <ul>
-<li>Tap a dot to see what it connects to. Tap it again, or tap <b>Open</b>, to open it.</li>
-<li>Drag the background to move around. Pinch, or use the mouse wheel, to zoom. Drag a dot to move it.</li>
+<li>${Tap} a dot to see what it connects to. ${Tap} it again, or ${tap} <b>Open</b>, to open it.</li>
+<li>${pc ? 'Drag the background to move around, and use the mouse wheel or a trackpad scroll to zoom.' : 'Drag the background to move around, and pinch to zoom.'} Drag a dot to move it.</li>
 <li>The buttons at the top show or hide notes and NPCs. NPCs that don't link to anything are hidden at first; turn on <b>Unlinked NPCs</b> to see all of them.</li>
 <li><b>Show in graph</b>, at the bottom of a note or an NPC sheet, jumps to that dot.</li>
-</ul>`],
-  ['island', 'Island & more', () => `
+</ul>`; }],
+  ['island', 'Island & more', () => { const { pc, tap } = hx(); return `
 <ul>
-<li><b>Island:</b> pinch or scroll to zoom and drag to pan. <b>Measure</b> lets you drag out a distance, and the Places list jumps to each town.</li>
+<li><b>Island:</b> ${pc ? 'scroll to zoom' : 'pinch to zoom'} and drag to pan. <b>Measure</b> lets you drag out a distance, and the Places list jumps to each town.</li>
 <li><b>Zurivel:</b> the Zurivel Dictionary note has a translator. Any note can show one: put a line with three backticks and <code>zurivel</code>, then a line with three backticks.</li>
-<li><b>Settings</b> (the gear) changes the theme and text size, and is where the owner invites people to the team.</li>
-</ul>`],
+<li><b>Settings</b> (the gear) changes the theme, the layout and the text size, and is where the owner invites people to the team.</li>
+</ul>`; }],
 ];
 let helpTopic = store.get('vael.helpTopic') || 'start';
 function drawHelp(){
@@ -2326,6 +2332,7 @@ $('helpClose').addEventListener('click', closeHelp);
 $('helpScrim').addEventListener('click', closeHelp);
 $('helpTabs').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b){ helpTopic = b.dataset.p; store.set('vael.helpTopic', helpTopic); drawHelp(); } });
 $('helpBody').addEventListener('click', e => { if (e.target.closest('a.wl')) e.preventDefault(); });
+window.addEventListener('vael:mode', () => { if (!$('helpSheet').hidden){ const top = $('helpPane').scrollTop; drawHelp(); $('helpPane').scrollTop = top; } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('helpSheet').hidden){ closeHelp(); e.stopImmediatePropagation(); } }, true);
 
 // ---------- graph ----------
