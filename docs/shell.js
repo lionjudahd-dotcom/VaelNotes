@@ -162,11 +162,12 @@
   // One conversation for the whole team (table public.messages). The last 300 messages are kept, and the most recent
   // ones are cached on the device so the chat can be read offline.
   const chat = { list: readJSON('vael.cache.chat') || [], subs: [] };
-  const msgDoc = r => ({ id: r.id, by: r.user_id, body: r.body, at: iso(r.created_at), edited: r.edited_at ? iso(r.edited_at) : '' });
+  // to: null for the team chat, or the person a direct message was sent to.
+  const msgDoc = r => ({ id: r.id, by: r.user_id, to: r.to_user || null, body: r.body, at: iso(r.created_at), edited: r.edited_at ? iso(r.edited_at) : '' });
   function chatEmit(){ ls.set('vael.cache.chat', JSON.stringify(chat.list.slice(-150))); for (const f of chat.subs.slice()) { try { f(chat.list); } catch (e) { console.error(e); } } }
   async function chatLoad(){
     if (!sb || S.offline) return;
-    const { data, error } = await sb.from('messages').select('*').order('created_at', { ascending: false }).limit(300);
+    const { data, error } = await sb.from('messages').select('*').order('created_at', { ascending: false }).limit(500);
     if (error) return;
     chat.list = data.reverse().map(msgDoc); chatEmit();
   }
@@ -179,17 +180,17 @@
   window.vaelChat = {
     onChange(f){ chat.subs.push(f); queueMicrotask(() => f(chat.list)); },
     canPost: () => !!S.me && !S.offline,
-    async send(body){
+    async send(body, to){
       needOnline();
-      const { data, error } = await sb.from('messages').insert({ body }).select().single(); if (error) fail(error);
-      chatChange({ eventType: 'INSERT', new: Object.assign({ id: newId(), user_id: S.me && S.me.user_id, body, created_at: new Date().toISOString() }, one(data).body ? one(data) : {}) });
+      const { data, error } = await sb.from('messages').insert(to ? { body, to_user: to } : { body }).select().single(); if (error) fail(error);
+      chatChange({ eventType: 'INSERT', new: Object.assign({ id: newId(), user_id: S.me && S.me.user_id, to_user: to || null, body, created_at: new Date().toISOString() }, one(data).body ? one(data) : {}) });
     },
     async edit(id, body){
       needOnline();
       const { data, error } = await sb.from('messages').update({ body }).eq('id', id).select(); if (error) fail(error);
       if (!data || !data.length) throw { code: 'invalid_argument', message: 'not allowed' };
       const was = chat.list.find(m => m.id === id) || {};
-      chatChange({ eventType: 'UPDATE', new: one(data).body ? one(data) : { id, user_id: was.by, body, created_at: was.at, edited_at: new Date().toISOString() } });
+      chatChange({ eventType: 'UPDATE', new: one(data).body ? one(data) : { id, user_id: was.by, to_user: was.to, body, created_at: was.at, edited_at: new Date().toISOString() } });
     },
     async remove(id){
       needOnline();

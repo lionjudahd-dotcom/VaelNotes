@@ -498,7 +498,10 @@ mark{background:color-mix(in srgb,var(--sup) 35%,transparent);color:inherit;bord
     </section>
 
     <!-- CHAT -->
-    <section class="view" id="v-chat" aria-label="Team chat" hidden>
+    <section class="view" id="v-chat" aria-label="Chat" hidden>
+      <nav class="subtabs chatconvs" id="chatConvs" role="tablist" aria-label="Conversations"></nav>
+      <div class="chatmain">
+      <p class="chatwho" id="chatWho"></p>
       <div class="pane" id="chatLog"><div class="inner chatlist" id="chatList" aria-live="polite"></div></div>
       <form class="composer" id="chatForm" autocomplete="off">
         <div class="inner">
@@ -513,6 +516,7 @@ mark{background:color-mix(in srgb,var(--sup) 35%,transparent);color:inherit;bord
           <p class="hint" id="chatHint"></p>
         </div>
       </form>
+      </div>
     </section>
 
     <!-- ISLAND -->    <section class="view isl" id="v-island" aria-label="Island" hidden>
@@ -707,7 +711,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
 
 // ================= shell: bottom tabs + sub tabs =================
-const VIEWS = { notes: 'Design notes', npcs: 'NPC roster', graph: 'Notes and NPCs, linked', chat: 'Team chat', island: 'Island plan' };
+const VIEWS = { notes: 'Design notes', npcs: 'NPC roster', graph: 'Notes and NPCs, linked', chat: 'Chat', island: 'Island plan' };
 function showView(v){
   const note = /^n-/.test(v) ? v : '';
   if (note || !VIEWS[v]) v = 'notes';

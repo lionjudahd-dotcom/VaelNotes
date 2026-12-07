@@ -344,7 +344,20 @@ html[data-mode="computer"] .cmsg:hover .ctools,html[data-mode="computer"] .ctool
 .tabbar button{position:relative}
 .badge{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--key);color:var(--panel);font-size:11px;font-weight:700;line-height:18px;text-align:center;letter-spacing:0}
 html[data-mode="computer"] .tabbar .badge{position:static;margin-left:6px}
-html[data-mode="computer"] .tabbar button:has(.badge:not([hidden]))::after{display:none}/* ---------- computer layout (html[data-mode="computer"], set by shell.js) ----------
+html[data-mode="computer"] .tabbar button:has(.badge:not([hidden]))::after{display:none}/* chat conversations: Team plus one per person */
+.chatmain{flex:1;min-height:0;display:flex;flex-direction:column}
+.chatwho{flex:none;margin:0;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));font-size:13.5px;color:var(--muted);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:2px}
+.chatwho b{color:var(--ink);margin:0 3px}
+.chatconvs .clabel{flex:none;align-self:center;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 2px 0 6px}
+.chatconvs .cdm{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hidden);margin-right:6px;vertical-align:1px}
+.chatconvs .n.unread{opacity:1;background:var(--key);color:var(--panel);border-radius:9px;padding:0 6px;font-weight:700}
+html[data-mode="computer"] #v-chat{display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+html[data-mode="computer"] .chatconvs{flex-direction:column;align-items:stretch;overflow-y:auto;overflow-x:hidden;border-bottom:0;border-right:1px solid var(--rule);padding:12px 10px;gap:3px}
+html[data-mode="computer"] .chatconvs button{border-radius:8px;text-align:left;border-color:transparent;background:none;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis}
+html[data-mode="computer"] .chatconvs button:hover{background:var(--chip)}
+html[data-mode="computer"] .chatconvs button[aria-selected="true"]{background:var(--chip);color:var(--ink);box-shadow:inset 3px 0 0 var(--key);font-weight:700}
+html[data-mode="computer"] .chatconvs .n.unread{margin-left:auto}
+html[data-mode="computer"] .chatconvs .clabel{padding:12px 12px 4px}/* ---------- computer layout (html[data-mode="computer"], set by shell.js) ----------
    A sidebar instead of the bottom tab bar, the note list and the note side by side, and the NPC sheet docked
    beside the roster instead of covering it. The phone layout is everything above this. */
 .nempty{display:none}
@@ -710,7 +723,10 @@ html[data-mode="computer"] .sform .inner{max-width:none}/* ---------- NPCs -----
     </section>
 
     <!-- CHAT -->
-    <section class="view" id="v-chat" aria-label="Team chat" hidden>
+    <section class="view" id="v-chat" aria-label="Chat" hidden>
+      <nav class="subtabs chatconvs" id="chatConvs" role="tablist" aria-label="Conversations"></nav>
+      <div class="chatmain">
+      <p class="chatwho" id="chatWho"></p>
       <div class="pane" id="chatLog"><div class="inner chatlist" id="chatList" aria-live="polite"></div></div>
       <form class="composer" id="chatForm" autocomplete="off">
         <div class="inner">
@@ -725,6 +741,7 @@ html[data-mode="computer"] .sform .inner{max-width:none}/* ---------- NPCs -----
           <p class="hint" id="chatHint"></p>
         </div>
       </form>
+      </div>
     </section>
 
     <!-- ISLAND -->    <section class="view isl" id="v-island" aria-label="Island" hidden>
@@ -912,7 +929,7 @@ html[data-mode="computer"] .sform .inner{max-width:none}/* ---------- NPCs -----
 
 <script src="config.js?v=24c9148d63"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="shell.js?v=216d99ce4e"></script>
+<script src="shell.js?v=8a73443206"></script>
 <!-- Island plan (classic scripts, shared global scope): loaded from the database by shell.js after sign-in -->
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -922,7 +939,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
 
 // ================= shell: bottom tabs + sub tabs =================
-const VIEWS = { notes: 'Design notes', npcs: 'NPC roster', graph: 'Notes and NPCs, linked', chat: 'Team chat', island: 'Island plan' };
+const VIEWS = { notes: 'Design notes', npcs: 'NPC roster', graph: 'Notes and NPCs, linked', chat: 'Chat', island: 'Island plan' };
 function showView(v){
   const note = /^n-/.test(v) ? v : '';
   if (note || !VIEWS[v]) v = 'notes';
@@ -2340,7 +2357,7 @@ const HELP = [
 <li><b>Notes:</b> the design notes, sorted into groups (Canon, Game design, Combat, Magic and so on). <b>Recent</b> shows what changed last, and the search box looks through every note.${pc ? ' The list stays on the left and the note you open shows beside it.' : ''}</li>
 <li><b>NPCs:</b> everyone on the island. Each NPC has a character sheet${pc ? ', which opens beside the roster' : ''}.</li>
 <li><b>Graph:</b> a map of how notes and NPCs link to each other.</li>
-<li><b>Chat:</b> one conversation for the whole team, with links to notes and NPCs. A red number shows messages you haven't read.</li>
+<li><b>Chat:</b> a conversation for the whole team and a private one with each person, with links to notes and NPCs. A red number shows messages you haven't read.</li>
 <li><b>Island:</b> the to-scale plan of Vael Island.</li>
 </ul>
 ${pc ? '<p>Shortcuts: <kbd>/</kbd> jumps to the note search, and <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>5</kbd> switch between Notes, NPCs, Graph, Chat and Island.</p>' : ''}
@@ -2421,13 +2438,17 @@ ${helpEx([
 <li><b>Show in graph</b>, at the bottom of a note or an NPC sheet, jumps to that dot.</li>
 </ul>`; }],
   ['chat', 'Chat', () => { const { pc, tap, Tap } = hx(); return `
-<p>Chat is one conversation for the whole team, readers included. Use it to ask about a note or an NPC, and link it so others can open it straight from your message.</p>
+<p>Chat has a <b>Team</b> conversation that everyone reads, readers included, and a private conversation with each person. Use it to ask about a note or an NPC, and link it so others can open it straight from your message.</p>
+<h3>Messaging one person</h3>
+<p>Pick a name under <b>Direct</b> ${pc ? 'in the list on the left' : 'in the row along the top'}. Only the two of you can read that conversation, and the line above the messages says so. Not even the owner can read other people's direct messages. A red number next to a name counts their messages you haven't read.</p>
+<p>To ask one person about a note or an NPC, ${tap} <b>Ask in chat</b>, then pick their name before you send. The link stays in the message box when you switch conversations.</p>
+<h3>Writing messages</h3>
 <ul>
 <li>Type <code>${esc('[[')}</code> in a message, or ${tap} the link button, and pick a note or an NPC from the list, the same way as in a note.</li>
 <li>On a note, ${tap} <b>Ask in chat</b> at the bottom; on an NPC sheet, ${tap} <b>Ask in chat</b> on the Basics tab. Chat opens with that note or NPC already linked.</li>
 <li>${Tap} a link in a message to open the note or the NPC sheet.</li>
 <li>${pc ? 'Press <kbd>Enter</kbd> to send and <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line.' : 'Tap <b>Send</b> to send. Return starts a new line.'} A message you haven't sent yet is kept on this device.</li>
-<li>${pc ? 'Hover over' : 'Under'} your own message ${pc ? 'to' : 'you can'} <b>Edit</b> or <b>Delete</b> it. The owner can delete any message.</li>
+<li>${pc ? 'Hover over' : 'Under'} your own message ${pc ? 'to' : 'you can'} <b>Edit</b> or <b>Delete</b> it. The owner can delete any message in the Team conversation.</li>
 <li>A red number on the Chat tab counts messages you haven't seen yet.</li>
 <li>A link to a private note only works for the people it's shared with.</li>
 </ul>`; }],
@@ -2455,48 +2476,90 @@ $('helpBody').addEventListener('click', e => { if (e.target.closest('a.wl')) e.p
 window.addEventListener('vael:mode', () => { if (!$('helpSheet').hidden){ const top = $('helpPane').scrollTop; drawHelp(); $('helpPane').scrollTop = top; } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('helpSheet').hidden){ closeHelp(); e.stopImmediatePropagation(); } }, true);
 
-// ---------- team chat ----------
-// One conversation for the whole team. A message can hold [[links]] to notes and NPCs (the same [[ list as the
-// editor), and clicking one opens it. "Ask in chat" on a note or an NPC sheet starts a message that links it.
-// The data lives in shell.js (window.vaelChat), which loads the last 300 messages and keeps them live.
-let chatMsgs = [], chatEditId = null, chatDelArmed = '', chatSending = false;
+// ---------- chat ----------
+// The team chat plus a private conversation with each person. A message can hold [[links]] to notes and NPCs (the
+// same [[ list as the editor), and clicking one opens it. "Ask in chat" on a note or an NPC sheet starts a message
+// that links it, in whichever conversation is open. The data lives in shell.js (window.vaelChat), which loads the
+// last 500 messages you're allowed to read and keeps them live. Direct messages are only readable by their two people.
+let chatMsgs = [], chatEditId = null, chatDelArmed = '', chatSending = false, chatConv = store.get('vael.chatConv') || 'team';
 const chatIn = $('chatIn');
-const chatSeen = () => store.get('vael.chatSeen') || '';
 const myId = () => { const m = window.vaelMe && window.vaelMe(); return m ? m.id : ''; };
 const chatOpen = () => !$('v-chat').hidden && !document.hidden;
+// Which conversation a message belongs to: 'team', or the id of the other person in a direct message.
+const convOf = m => !m.to ? 'team' : m.by === myId() ? m.to : m.by;
+const personName = id => (window.vaelName && window.vaelName(id)) || 'Someone';
+// When each conversation was last read on this device: { team: iso, <user id>: iso }.
+function chatSeenMap(){ const raw = store.get('vael.chatSeen') || ''; try { const o = JSON.parse(raw); if (o && typeof o === 'object') return o; } catch {} return raw ? { team: raw } : {}; }
+function unreadIn(conv, seen){
+  const me = myId(), since = seen[conv];
+  if (conv === 'team' && !since) return 0;   // a new device starts the team chat as read
+  return chatMsgs.filter(m => convOf(m) === conv && m.by !== me && (!since || m.at > since)).length;
+}
 function chatTime(iso){ const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
 function chatDay(iso){
   const d = new Date(iso); if (isNaN(d)) return '';
   const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = (day(new Date()) - day(d)) / 864e5;
   return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: diff < 7 ? 'long' : undefined, month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 }
+// The conversation list: Team first, then everyone else on the team, most recent conversation first.
+function drawConvs(){
+  const me = myId(), seen = chatSeenMap(), last = new Map();
+  for (const m of chatMsgs){ const c = convOf(m); if (!last.has(c) || m.at > last.get(c)) last.set(c, m.at); }
+  const people = new Map(memberList().filter(p => p.id !== me).map(p => [p.id, p.name]));
+  for (const c of last.keys()) if (c !== 'team' && !people.has(c)) people.set(c, personName(c));
+  if (chatConv !== 'team' && !people.has(chatConv)) chatConv = 'team';
+  const order = [...people.keys()].sort((a, b) => (last.get(b) || '').localeCompare(last.get(a) || '') || people.get(a).localeCompare(people.get(b)));
+  const btn = (id, name, dm) => { const n = unreadIn(id, seen); return `<button type="button" role="tab" data-conv="${esc(id)}" aria-selected="${id === chatConv}">${dm ? '<i class="cdm" aria-hidden="true"></i>' : ''}${esc(name)}${n && id !== chatConv ? `<span class="n unread">${n}</span>` : ''}</button>`; };
+  $('chatConvs').innerHTML = btn('team', 'Team', false) + (order.length ? '<span class="clabel">Direct</span>' : '') + order.map(id => btn(id, people.get(id), true)).join('');
+  const name = chatConv === 'team' ? '' : people.get(chatConv) || personName(chatConv);
+  $('chatWho').innerHTML = chatConv === 'team' ? 'Everyone on the team can read this conversation.' : `${LOCK}Only you and <b>${esc(name)}</b> can read this conversation.`;
+  chatIn.placeholder = chatConv === 'team' ? 'Message the team. Type [[ to link a note or an NPC.' : `Message ${name} privately. Type [[ to link a note or an NPC.`;
+}
 function drawChat(){
+  drawConvs();
   const log = $('chatLog'), nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80, me = myId(), owner = isOwner();
   let lastDay = '', lastBy = '', lastAt = 0, html = '';
   for (const m of chatMsgs){
+    if (convOf(m) !== chatConv) continue;
     const day = chatDay(m.at), t = new Date(m.at).getTime();
     if (day !== lastDay){ html += `<p class="cday"><span>${esc(day)}</span></p>`; lastDay = day; lastBy = ''; }
     const grouped = m.by === lastBy && t - lastAt < 5 * 60000, mine = m.by === me;
     lastBy = m.by; lastAt = t;
-    const who = (window.vaelName && window.vaelName(m.by)) || 'Someone';
-    const tools = mine || owner ? `<span class="ctools">${mine ? `<button type="button" data-cedit="${esc(m.id)}">Edit</button>` : ''}<button type="button" data-cdel="${esc(m.id)}" class="${chatDelArmed === m.id ? 'armed' : ''}">${chatDelArmed === m.id ? 'Delete?' : 'Delete'}</button></span>` : '';
+    const canDel = mine || (owner && !m.to);
+    const tools = canDel ? `<span class="ctools">${mine ? `<button type="button" data-cedit="${esc(m.id)}">Edit</button>` : ''}<button type="button" data-cdel="${esc(m.id)}" class="${chatDelArmed === m.id ? 'armed' : ''}">${chatDelArmed === m.id ? 'Delete?' : 'Delete'}</button></span>` : '';
     html += `<div class="cmsg${mine ? ' mine' : ''}${grouped ? ' grouped' : ''}" data-mid="${esc(m.id)}">`
-      + (grouped ? '' : `<div class="chead"><b>${esc(who)}</b><time datetime="${esc(m.at)}">${esc(chatTime(m.at))}</time></div>`)
+      + (grouped ? '' : `<div class="chead"><b>${esc(personName(m.by))}</b><time datetime="${esc(m.at)}">${esc(chatTime(m.at))}</time></div>`)
       + `<div class="cbody prose">${renderMd(m.body)}</div>${m.edited ? '<small class="cedited">edited</small>' : ''}${tools}</div>`;
   }
-  $('chatList').innerHTML = html || '<div class="cempty"><p><b>No messages yet.</b></p><p class="sub">Ask the team something. Type [[ to link a note or an NPC, so they can open it straight from your message.</p></div>';
-  if (nearBottom || !drawChat.done) log.scrollTop = log.scrollHeight;
-  drawChat.done = true;
-  markChatSeen(); drawChatBadge();
+  $('chatList').innerHTML = html || (chatConv === 'team'
+    ? '<div class="cempty"><p><b>No messages yet.</b></p><p class="sub">Ask the team something. Type [[ to link a note or an NPC, so they can open it straight from your message.</p></div>'
+    : `<div class="cempty"><p><b>No messages with ${esc(personName(chatConv))} yet.</b></p><p class="sub">Only the two of you will see what you write here.</p></div>`);
+  if (nearBottom || !drawChat.done || drawChat.conv !== chatConv) log.scrollTop = log.scrollHeight;
+  drawChat.done = true; drawChat.conv = chatConv;
+  if (markChatSeen()) drawConvs();
+  drawChatBadge();
 }
 // Links in messages depend on the notes and NPCs, so redraw when those change (they may load after the chat).
 let chatLinkTimer = 0;
 function chatLinksChanged(){ clearTimeout(chatLinkTimer); chatLinkTimer = setTimeout(() => { if (drawChat.done) drawChat(); }, 150); }
-function markChatSeen(){ if (chatOpen() && chatMsgs.length){ const last = chatMsgs[chatMsgs.length - 1].at; if (last > chatSeen()) store.set('vael.chatSeen', last); } }
-function drawChatBadge(){
-  const seen = chatSeen(), me = myId(), n = seen ? chatMsgs.filter(m => m.at > seen && m.by !== me).length : 0;
-  $('chatBadge').hidden = !n || chatOpen(); $('chatBadge').textContent = n > 99 ? '99+' : String(n);
+function markChatSeen(){
+  if (!chatOpen()) return false;
+  const mine = chatMsgs.filter(m => convOf(m) === chatConv), seen = chatSeenMap();
+  const last = mine.length ? mine[mine.length - 1].at : new Date().toISOString();
+  if (seen[chatConv] && last <= seen[chatConv]) return false;
+  seen[chatConv] = last; store.set('vael.chatSeen', JSON.stringify(seen)); return true;
 }
+function drawChatBadge(){
+  const seen = chatSeenMap(), convs = new Set(chatMsgs.map(convOf));
+  let n = 0; for (const c of convs) if (!(chatOpen() && c === chatConv)) n += unreadIn(c, seen);
+  $('chatBadge').hidden = !n || (chatOpen() && convs.size <= 1); $('chatBadge').textContent = n > 99 ? '99+' : String(n);
+}
+$('chatConvs').addEventListener('click', e => {
+  const b = e.target.closest('[data-conv]'); if (!b || b.dataset.conv === chatConv) return;
+  if (chatEditId) cancelChatEdit();
+  chatConv = b.dataset.conv; store.set('vael.chatConv', chatConv); chatDelArmed = '';
+  drawChat(); chatState(); if (isComputer()) chatIn.focus();
+});
 function chatState(){
   const can = window.vaelChat && window.vaelChat.canPost();
   chatIn.disabled = !can; $('chatSend').disabled = !can || chatSending || !chatIn.value.trim(); $('chatLinkBtn').disabled = !can;
@@ -2526,7 +2589,7 @@ async function sendChat(){
   if (!body.trim() || chatSending || !window.vaelChat) return;
   chatSending = true; chatState();
   try {
-    if (chatEditId) await window.vaelChat.edit(chatEditId, body); else await window.vaelChat.send(body);
+    if (chatEditId) await window.vaelChat.edit(chatEditId, body); else await window.vaelChat.send(body, chatConv === 'team' ? null : chatConv);
     chatIn.value = ''; chatEditId = null; store.set('vael.chatDraft', ''); $('chatLog').scrollTop = $('chatLog').scrollHeight;
     $('chatHint').textContent = '';
   } catch (err) {
@@ -2563,9 +2626,9 @@ function askInChat(linkName){
   chatIn.focus(); replaceIn(chatIn, v.length, v.length, add, v.length + add.length); chatGrow();
   $('chatLog').scrollTop = $('chatLog').scrollHeight;
 }
-window.addEventListener('vael:view', e => { if (e.detail === 'chat'){ markChatSeen(); drawChatBadge(); chatState(); requestAnimationFrame(() => { $('chatLog').scrollTop = $('chatLog').scrollHeight; }); } else drawChatBadge(); });
+window.addEventListener('vael:view', e => { if (e.detail === 'chat'){ drawChat(); chatState(); requestAnimationFrame(() => { $('chatLog').scrollTop = $('chatLog').scrollHeight; }); } else drawChatBadge(); });
 window.addEventListener('vael:mode', chatState);
-document.addEventListener('visibilitychange', () => { markChatSeen(); drawChatBadge(); });
+document.addEventListener('visibilitychange', () => { if (chatOpen()) drawChat(); else drawChatBadge(); });
 if (window.vaelChat) window.vaelChat.onChange(list => { chatMsgs = list.slice(); drawChat(); chatState(); });
 chatGrow();
 

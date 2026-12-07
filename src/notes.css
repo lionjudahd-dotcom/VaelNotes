@@ -176,7 +176,20 @@ html[data-mode="computer"] .cmsg:hover .ctools,html[data-mode="computer"] .ctool
 .tabbar button{position:relative}
 .badge{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--key);color:var(--panel);font-size:11px;font-weight:700;line-height:18px;text-align:center;letter-spacing:0}
 html[data-mode="computer"] .tabbar .badge{position:static;margin-left:6px}
-html[data-mode="computer"] .tabbar button:has(.badge:not([hidden]))::after{display:none}/* ---------- computer layout (html[data-mode="computer"], set by shell.js) ----------
+html[data-mode="computer"] .tabbar button:has(.badge:not([hidden]))::after{display:none}/* chat conversations: Team plus one per person */
+.chatmain{flex:1;min-height:0;display:flex;flex-direction:column}
+.chatwho{flex:none;margin:0;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));font-size:13.5px;color:var(--muted);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:2px}
+.chatwho b{color:var(--ink);margin:0 3px}
+.chatconvs .clabel{flex:none;align-self:center;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 2px 0 6px}
+.chatconvs .cdm{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hidden);margin-right:6px;vertical-align:1px}
+.chatconvs .n.unread{opacity:1;background:var(--key);color:var(--panel);border-radius:9px;padding:0 6px;font-weight:700}
+html[data-mode="computer"] #v-chat{display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+html[data-mode="computer"] .chatconvs{flex-direction:column;align-items:stretch;overflow-y:auto;overflow-x:hidden;border-bottom:0;border-right:1px solid var(--rule);padding:12px 10px;gap:3px}
+html[data-mode="computer"] .chatconvs button{border-radius:8px;text-align:left;border-color:transparent;background:none;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis}
+html[data-mode="computer"] .chatconvs button:hover{background:var(--chip)}
+html[data-mode="computer"] .chatconvs button[aria-selected="true"]{background:var(--chip);color:var(--ink);box-shadow:inset 3px 0 0 var(--key);font-weight:700}
+html[data-mode="computer"] .chatconvs .n.unread{margin-left:auto}
+html[data-mode="computer"] .chatconvs .clabel{padding:12px 12px 4px}/* ---------- computer layout (html[data-mode="computer"], set by shell.js) ----------
    A sidebar instead of the bottom tab bar, the note list and the note side by side, and the NPC sheet docked
    beside the roster instead of covering it. The phone layout is everything above this. */
 .nempty{display:none}
