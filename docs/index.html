@@ -542,7 +542,7 @@ html[data-mode="computer"] .sform .inner{max-width:none}/* ---------- NPCs -----
 @media (max-width:420px){ .grid2{grid-template-columns:minmax(0,1fr)} }
 @media (prefers-reduced-motion:no-preference){ .sheet{animation:slide .18s ease-out} .reader{animation:fade .14s ease-out} @keyframes slide{from{transform:translateX(24px);opacity:.6}} @keyframes fade{from{opacity:.6}} }
 </style>
-<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="shell.css?v=97e4f9a93a">
 </head>
 <body>
 <div class="app">
@@ -910,9 +910,9 @@ html[data-mode="computer"] .sform .inner{max-width:none}/* ---------- NPCs -----
 <div class="sugg npcsugg" id="npcSugg" hidden></div>
 <datalist id="dlPlace"></datalist><datalist id="dlHome"></datalist><datalist id="dlJob"></datalist><datalist id="dlFaction"></datalist>
 
-<script src="config.js"></script>
+<script src="config.js?v=24c9148d63"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="shell.js"></script>
+<script src="shell.js?v=216d99ce4e"></script>
 <!-- Island plan (classic scripts, shared global scope): loaded from the database by shell.js after sign-in -->
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -1016,7 +1016,7 @@ function refreshLists(){
   const n = liveNotes().length;
   $('notesStamp').textContent = !notesLoaded ? '' : notesReadOnly ? `${n} notes. You can read these notes but not change them.` : `${n} notes. Changes save for everyone on the team.`;
   $('newNoteBtn').hidden = !notesLoaded || notesReadOnly || !notesCol;
-  graphChanged();
+  graphChanged(); chatLinksChanged();
 }
 
 // ---------- links to NPCs ----------
@@ -2489,6 +2489,9 @@ function drawChat(){
   drawChat.done = true;
   markChatSeen(); drawChatBadge();
 }
+// Links in messages depend on the notes and NPCs, so redraw when those change (they may load after the chat).
+let chatLinkTimer = 0;
+function chatLinksChanged(){ clearTimeout(chatLinkTimer); chatLinkTimer = setTimeout(() => { if (drawChat.done) drawChat(); }, 150); }
 function markChatSeen(){ if (chatOpen() && chatMsgs.length){ const last = chatMsgs[chatMsgs.length - 1].at; if (last > chatSeen()) store.set('vael.chatSeen', last); } }
 function drawChatBadge(){
   const seen = chatSeen(), me = myId(), n = seen ? chatMsgs.filter(m => m.at > seen && m.by !== me).length : 0;
@@ -3162,7 +3165,7 @@ renderNpcs();
     if (!snap.metadata.fromCache) clearTimeout(timer);
     if (npcs.length) $('notice').hidden = true;
     else { $('notice').hidden = false; $('notice').textContent = canWrite ? 'The roster is empty. Tap Add NPC to create the first one.' : 'The roster is empty.'; }
-    renderNpcs(); drawNpcStrips(); graphChanged();
+    renderNpcs(); drawNpcStrips(); graphChanged(); chatLinksChanged();
     if (editing) drawNpcConn();
     if (current && !$('reader').hidden && !nEdit){ const n = byId.get(current); if (n) showNote(n, true); }
   }, () => { clearTimeout(timer); $('notice').hidden = false; $('notice').textContent = 'The roster could not be loaded. Reload the page to try again.'; });

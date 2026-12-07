@@ -1739,7 +1739,7 @@ renderNpcs();
     if (!snap.metadata.fromCache) clearTimeout(timer);
     if (npcs.length) $('notice').hidden = true;
     else { $('notice').hidden = false; $('notice').textContent = canWrite ? 'The roster is empty. Tap Add NPC to create the first one.' : 'The roster is empty.'; }
-    renderNpcs(); drawNpcStrips(); graphChanged();
+    renderNpcs(); drawNpcStrips(); graphChanged(); chatLinksChanged();
     if (editing) drawNpcConn();
     if (current && !$('reader').hidden && !nEdit){ const n = byId.get(current); if (n) showNote(n, true); }
   }, () => { clearTimeout(timer); $('notice').hidden = false; $('notice').textContent = 'The roster could not be loaded. Reload the page to try again.'; });

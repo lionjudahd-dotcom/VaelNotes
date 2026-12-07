@@ -61,7 +61,7 @@ function refreshLists(){
   const n = liveNotes().length;
   $('notesStamp').textContent = !notesLoaded ? '' : notesReadOnly ? `${n} notes. You can read these notes but not change them.` : `${n} notes. Changes save for everyone who can open this page.`;
   $('newNoteBtn').hidden = !notesLoaded || notesReadOnly || !notesCol;
-  graphChanged();
+  graphChanged(); chatLinksChanged();
 }
 
 // ---------- links to NPCs ----------
@@ -1534,6 +1534,9 @@ function drawChat(){
   drawChat.done = true;
   markChatSeen(); drawChatBadge();
 }
+// Links in messages depend on the notes and NPCs, so redraw when those change (they may load after the chat).
+let chatLinkTimer = 0;
+function chatLinksChanged(){ clearTimeout(chatLinkTimer); chatLinkTimer = setTimeout(() => { if (drawChat.done) drawChat(); }, 150); }
 function markChatSeen(){ if (chatOpen() && chatMsgs.length){ const last = chatMsgs[chatMsgs.length - 1].at; if (last > chatSeen()) store.set('vael.chatSeen', last); } }
 function drawChatBadge(){
   const seen = chatSeen(), me = myId(), n = seen ? chatMsgs.filter(m => m.at > seen && m.by !== me).length : 0;

@@ -35,10 +35,13 @@ $head = @'
 <script>try{var p=JSON.parse(localStorage.getItem('vael.prefs')||'{}');if(p.theme&&p.theme!=='system')document.documentElement.setAttribute('data-theme',p.theme);if(p.text)document.documentElement.setAttribute('data-text',p.text);document.documentElement.setAttribute('data-mode',p.layout==='phone'||p.layout==='computer'?p.layout:matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=900?'computer':'phone')}catch(e){}</script>
 '@ -replace "`r`n", "`n"
 $t = Swap $t '<title>Vael Awakening</title>' $head.TrimEnd()
-$t = Swap $t "</style>`n</head>" "</style>`n<link rel=`"stylesheet`" href=`"shell.css`">`n</head>"
+# Each link carries a fingerprint of the file, so a browser holding an older copy always fetches the one that
+# matches this page (GitHub Pages lets browsers reuse files for 10 minutes).
+function Stamp($name) { $h = [System.Security.Cryptography.SHA1]::Create().ComputeHash([System.IO.File]::ReadAllBytes((Join-Path $root "docs\$name"))); ([BitConverter]::ToString($h) -replace "-", "").Substring(0, 10).ToLower() }
+$t = Swap $t "</style>`n</head>" "</style>`n<link rel=`"stylesheet`" href=`"shell.css?v=$(Stamp 'shell.css')`">`n</head>"
 $gear = '<button class="iconbtn" id="settingsBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>'
 $t = Swap $t '<span class="where" id="where">Design notes</span>' ('<span class="where" id="where">Design notes</span>' + "`n    " + $gear)
-$scripts = "<script src=`"config.js`"></script>`n<script src=`"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js`"></script>`n<script src=`"shell.js`"></script>`n"
+$scripts = "<script src=`"config.js?v=$(Stamp 'config.js')`"></script>`n<script src=`"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js`"></script>`n<script src=`"shell.js?v=$(Stamp 'shell.js')`"></script>`n"
 $t = Swap $t '<!-- Island plan (classic scripts, shared global scope): loaded from the database by shell.js after sign-in -->' ($scripts + '<!-- Island plan (classic scripts, shared global scope): loaded from the database by shell.js after sign-in -->')
 
 # Wording that named the old Claude page.
