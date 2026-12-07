@@ -75,9 +75,18 @@ create or replace function public.guard_message() returns trigger
 drop trigger if exists messages_guard on public.messages;
 create trigger messages_guard before insert or update on public.messages for each row execute function public.guard_message();
 
+drop policy if exists messages_read on public.messages;
+drop policy if exists messages_insert on public.messages;
+drop policy if exists messages_update on public.messages;
+drop policy if exists messages_delete on public.messages;
 create policy messages_read on public.messages for select to authenticated using (public.my_role() is not null);
 create policy messages_insert on public.messages for insert to authenticated with check (public.my_role() is not null and user_id = (select auth.uid()));
 create policy messages_update on public.messages for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy messages_delete on public.messages for delete to authenticated using (user_id = (select auth.uid()) or public.my_role() = 'owner');
 
-alter publication supabase_realtime add table public.messages;
+-- Live updates for chat (skipped if already on).
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages') then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
