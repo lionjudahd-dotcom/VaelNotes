@@ -59,7 +59,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .topbar .act{flex:none}
 .views{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:flex;flex-direction:column}
-.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);background:var(--panel);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--rule);background:var(--panel);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .tabbar button{background:none;border:0;min-height:var(--tabbar);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--muted);letter-spacing:.03em}
 .tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button[aria-selected="true"]{color:var(--ink);font-weight:700}
@@ -497,8 +497,25 @@ mark{background:color-mix(in srgb,var(--sup) 35%,transparent);color:inherit;bord
       </div>
     </section>
 
-    <!-- ISLAND -->
-    <section class="view isl" id="v-island" aria-label="Island" hidden>
+    <!-- CHAT -->
+    <section class="view" id="v-chat" aria-label="Team chat" hidden>
+      <div class="pane" id="chatLog"><div class="inner chatlist" id="chatList" aria-live="polite"></div></div>
+      <form class="composer" id="chatForm" autocomplete="off">
+        <div class="inner">
+          <div class="cedit" id="chatEditBar" hidden><span>Editing your message</span><button type="button" class="linkbtn" id="chatEditCancel">Cancel</button></div>
+          <div class="sugg" id="chatSugg" hidden></div>
+          <div class="crow">
+            <button type="button" class="iconbtn" id="chatLinkBtn" title="Link a note or an NPC" aria-label="Link a note or an NPC"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+            <label class="vh" for="chatIn">Message</label>
+            <textarea id="chatIn" rows="1" maxlength="4000" placeholder="Message the team. Type [[ to link a note or an NPC."></textarea>
+            <button class="btn" id="chatSend" type="submit">Send</button>
+          </div>
+          <p class="hint" id="chatHint"></p>
+        </div>
+      </form>
+    </section>
+
+    <!-- ISLAND -->    <section class="view isl" id="v-island" aria-label="Island" hidden>
       <div class="islbody">
         <div class="mapwrap">
           <canvas id="map" tabindex="0" aria-label="Zoomable to-scale plan of Vael Island"></canvas>
@@ -560,7 +577,8 @@ mark{background:color-mix(in srgb,var(--sup) 35%,transparent);color:inherit;bord
     <button type="button" role="tab" data-v="notes" data-key="Alt+1" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/></svg>Notes</button>
     <button type="button" role="tab" data-v="npcs" data-key="Alt+2" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.3 1.2 5 4.3"/></svg>NPCs</button>
     <button type="button" role="tab" data-v="graph" data-key="Alt+3" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.4"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="2.8"/><circle cx="19.5" cy="16" r="1.6"/><path d="M8 8.2l2.6 6.4M16.2 7l-3 7.6M8.3 6.7l7.7-.6M14.8 16.6l3.2-.4"/></svg>Graph</button>
-    <button type="button" role="tab" data-v="island" data-key="Alt+4" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 16c2-6 5-10 8-10s6 4 8 10"/><path d="M3 19c3-1.5 6-1.5 9 0s6 1.5 9 0"/></svg>Island</button>
+    <button type="button" role="tab" data-v="chat" data-key="Alt+4" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Chat<span class="badge" id="chatBadge" hidden></span></button>
+    <button type="button" role="tab" data-v="island" data-key="Alt+5" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 16c2-6 5-10 8-10s6 4 8 10"/><path d="M3 19c3-1.5 6-1.5 9 0s6 1.5 9 0"/></svg>Island</button>
   </nav>
 </div>
 
@@ -603,6 +621,7 @@ mark{background:color-mix(in srgb,var(--sup) 35%,transparent);color:inherit;bord
         <section class="conn" id="npcConn"></section>
         <div class="sacts">
           <button class="btn ghost" id="npcGraphBtn" type="button">Show in graph</button>
+          <button class="btn ghost" id="npcAskBtn" type="button">Ask in chat</button>
           <button class="btn ghost" id="dupBtn" type="button">Duplicate</button>
           <button class="btn danger" id="delBtn" type="button">Delete</button>
         </div>
@@ -688,7 +707,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
 
 // ================= shell: bottom tabs + sub tabs =================
-const VIEWS = { notes: 'Design notes', npcs: 'NPC roster', graph: 'Notes and NPCs, linked', island: 'Island plan' };
+const VIEWS = { notes: 'Design notes', npcs: 'NPC roster', graph: 'Notes and NPCs, linked', chat: 'Team chat', island: 'Island plan' };
 function showView(v){
   const note = /^n-/.test(v) ? v : '';
   if (note || !VIEWS[v]) v = 'notes';
@@ -1586,7 +1605,7 @@ function openSheet(r, isNew, key){
   if (d){ fillForm(d.data); nDrafts.delete(key); saveNpcTabs(); if (isNew) baseline = JSON.stringify({}); setMsg('Your unsaved changes are back. Tap Save to keep them.', ''); }
   addNpcTab(key);
   $('dTitle').textContent = isNew ? 'New NPC' : (r.name || r.role || 'Character sheet');
-  $('delBtn').hidden = !editing.id; $('dupBtn').hidden = !editing.id; $('npcGraphBtn').hidden = !editing.id;
+  $('delBtn').hidden = !editing.id; $('dupBtn').hidden = !editing.id; $('npcGraphBtn').hidden = !editing.id; $('npcAskBtn').hidden = !editing.id;
   for (const b of [$('saveBtn'), $('delBtn'), $('dupBtn')]) b.disabled = !canWrite;
   if (!canWrite) setMsg('You can read this roster but not change it. Ask Judah to share it with you as an Editor.', '');
   sheetSub('basics');
@@ -1619,7 +1638,7 @@ async function save(){
     if (oldKey !== ref.id){ const i = nTabs.indexOf(oldKey); if (i >= 0) nTabs[i] = ref.id; }
     nDrafts.delete(oldKey); saveNpcTabs();
     drawSched(d.scheduleEntries); baseline = JSON.stringify(snapshotForm());
-    $('dTitle').textContent = d.name || d.role; $('delBtn').hidden = false; $('dupBtn').hidden = false; $('npcGraphBtn').hidden = false;
+    $('dTitle').textContent = d.name || d.role; $('delBtn').hidden = false; $('dupBtn').hidden = false; $('npcGraphBtn').hidden = false; $('npcAskBtn').hidden = false;
     resetArms();
     const moved = before ? await relinkRenamedNpc(before, { ...before, ...d, id: ref.id }, oldKeys) : 0;
     setMsg(moved ? `Saved. Updated the links in ${moved} note${moved === 1 ? '' : 's'} and sheet${moved === 1 ? '' : 's'}.` : 'Saved.', 'ok');
@@ -1702,6 +1721,7 @@ $('npcConn').addEventListener('click', e => {
   const p = e.target.closest('[data-npc]'); if (p){ openNpcTab(p.dataset.npc); return; }
   const w = e.target.closest('[data-wl]'); if (w){ const t = w.dataset.wl; if (!resolveLink(t)) return; parkSheet(); closeSheet(); showView('notes'); followLink(t); }
 });
+$('npcAskBtn').addEventListener('click', () => { if (!editing || !editing.id) return; const r = npcs.find(x => x.id === editing.id); if (!r) return; parkSheet(); closeSheet(); askInChat(npcLinkName(r)); });
 $('npcGraphBtn').addEventListener('click', () => { if (!editing || !editing.id) return; const id = editing.id; parkSheet(); closeSheet(); showInGraph('p:' + id); });
 
 

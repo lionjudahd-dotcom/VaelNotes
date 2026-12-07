@@ -48,7 +48,7 @@ function setNotes(raw){
   rawNotes = raw;
   NOTES = raw.filter(n => n && typeof n.title === 'string' && n.title.trim()).map(n => {
     const body = String(n.body || ''), p = plain(body);
-    return { id: n.id, title: n.title.trim(), folder: String(n.folder || ''), body, createdAt: String(n.createdAt || ''), updatedAt: String(n.updatedAt || ''), by: String(n.updatedBy || ''), trashed: !!n.trashed,
+    return { id: n.id, title: n.title.trim(), folder: String(n.folder || ''), body, createdAt: String(n.createdAt || ''), updatedAt: String(n.updatedAt || ''), by: String(n.updatedBy || ''), trashed: !!n.trashed, visibleTo: Array.isArray(n.visibleTo) ? n.visibleTo : null,
       status: statusOf(body), plain: p, lower: (p + ' ' + n.title).toLowerCase(), summary: p.slice(0, 160), out: [...new Set(linksIn(body).map(s => s.toLowerCase()))] };
   });
   byId = new Map(NOTES.map(n => [n.id, n]));
@@ -115,7 +115,7 @@ $('noteTabs').addEventListener('click', e => { const b = e.target.closest('butto
 
 function rowFor(n, snippet){
   const st = n.status;
-  return `<button type="button" class="row" data-nid="${esc(n.id)}"><span class="t">${esc(n.title)}</span><span class="r">${st.label ? `<span class="pill ${st.cls}">${esc(st.label)}</span>` : ''}<span class="chev" aria-hidden="true">›</span></span><span class="s">${snippet ?? esc(n.summary)}</span></button>`;
+  return `<button type="button" class="row" data-nid="${esc(n.id)}"><span class="t">${n.visibleTo ? LOCK : ''}${esc(n.title)}</span><span class="r">${st.label ? `<span class="pill ${st.cls}">${esc(st.label)}</span>` : ''}<span class="chev" aria-hidden="true">›</span></span><span class="s">${snippet ?? esc(n.summary)}</span></button>`;
 }
 function drawNoteList(){
   const empty = t => `<div class="row"><span class="t muted">${t}</span></div>`;
@@ -850,9 +850,9 @@ function showNote(n, keepScroll){
   }
   const st = n.status;
   const trash = n.trashed ? `<div class="notice trashbar"><span>This note is in the trash.</span>${notesReadOnly ? '' : '<button type="button" class="btn ghost" id="restoreBtn">Restore</button><button type="button" class="btn danger" id="purgeBtn">Delete forever</button>'}</div>` : '';
-  $('readerBody').innerHTML = `<div class="note-head">${trash}<h1>${esc(n.title)}</h1><div class="note-meta">${st.label ? `<span class="pill ${st.cls}">${esc(st.label)}</span>` : ''}<span>${esc(n.folder)}</span>${n.updatedAt ? `<span>Updated ${esc(fmtDate(n.updatedAt) + whoEdited(n))}</span>` : ''}</div>${st.full && st.cls !== 'canon' ? `<p class="sub">${esc(st.full)}</p>` : ''}${fold ? '<div class="expand"><button type="button" id="openAll">Open all sections</button></div>' : ''}</div>`;
+  $('readerBody').innerHTML = `<div class="note-head">${trash}<h1>${esc(n.title)}</h1><div class="note-meta">${st.label ? `<span class="pill ${st.cls}">${esc(st.label)}</span>` : ''}<span>${esc(n.folder)}</span>${n.updatedAt ? `<span>Updated ${esc(fmtDate(n.updatedAt) + whoEdited(n))}</span>` : ''}</div>${n.visibleTo ? `<p class="private">${LOCK}${esc(visText(n.visibleTo))}</p>` : ''}${st.full && st.cls !== 'canon' ? `<p class="sub">${esc(st.full)}</p>` : ''}${fold ? '<div class="expand"><button type="button" id="openAll">Open all sections</button></div>' : ''}</div>`;
   $('readerBody').appendChild(holder);
-  $('readerBody').insertAdjacentHTML('beforeend', connHtml(n) + (n.trashed ? '' : '<div><button type="button" class="chipbtn" data-graph="' + esc(n.id) + '">Show in graph</button></div>'));
+  $('readerBody').insertAdjacentHTML('beforeend', connHtml(n) + (n.trashed ? '' : '<div class="chips"><button type="button" class="chipbtn" data-graph="' + esc(n.id) + '">Show in graph</button><button type="button" class="chipbtn" data-ask="' + esc(n.title) + '">Ask in chat</button></div>'));
   if (fold) $('openAll').addEventListener('click', e => { const all = [...holder.querySelectorAll('details.sec')], open = !all.every(d => d.open); all.forEach(d => d.open = open); e.currentTarget.textContent = open ? 'Close all sections' : 'Open all sections'; });
   const prev = stack.length > 1 ? byId.get(stack[stack.length - 2]) : null;
   // On a computer the list is already beside the note, so Back only shows when there is a note to go back to.
@@ -887,6 +887,7 @@ function followLink(title){
 $('readerBody').addEventListener('click', e => {
   const p = e.target.closest('[data-npc]'); if (p){ e.preventDefault(); openNpcTab(p.dataset.npc); return; }
   const a = e.target.closest('[data-wl]'); if (a){ e.preventDefault(); followLink(a.dataset.wl); return; }
+  const ask = e.target.closest('[data-ask]'); if (ask){ askInChat(ask.dataset.ask); return; }
   const gb = e.target.closest('[data-graph]'); if (gb){ const gn = byId.get(gb.dataset.graph); if (gn) showInGraph('n:' + gn.title.toLowerCase()); return; }
   const r = e.target.closest('[data-nid]'); if (r){ openNote(r.dataset.nid, true); return; }
   if (e.target.closest('#restoreBtn')) restoreNote();
@@ -949,7 +950,7 @@ window.addEventListener('vael:mode', placeForMode);
 // Keyboard on a computer: / searches the notes, Alt+1 to Alt+4 switch screens.
 document.addEventListener('keydown', e => {
   const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
-  if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-4]$/.test(e.key)){ const v = ['notes', 'npcs', 'graph', 'island'][Number(e.key) - 1]; e.preventDefault(); showView(v); return; }
+  if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-5]$/.test(e.key)){ const v = ['notes', 'npcs', 'graph', 'chat', 'island'][Number(e.key) - 1]; e.preventDefault(); showView(v); return; }
   if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && !$('v-notes').hidden){ e.preventDefault(); if (!isComputer() && !$('reader').hidden && !nEdit) closeReader(); $('noteSearch').focus(); $('noteSearch').select(); }
 });
 // Leave the note being edited without losing anything: its text stays as a draft and the tab remembers it.
@@ -1002,7 +1003,38 @@ function fillStatus(st){
 }
 const edBody = () => { const st = $('edStatus').value; return st ? `Status: ${st}\n\n${ta.value}` : ta.value; };
 function setEdBody(body){ const { st, text } = splitStatus(String(body || '')); fillStatus(st); ta.value = text; }
-const edSnap = () => JSON.stringify({ t: $('edTitle').value.trim(), f: $('edFolder').value, b: edBody() });
+const edSnap = () => JSON.stringify({ t: $('edTitle').value.trim(), f: $('edFolder').value, b: edBody(), v: visValue() });
+// ---------- who can see a note (owner only) ----------
+// visibleTo is null for "everyone on the team", or a list of member ids. The owner always sees every note, and the
+// database enforces it: people who aren't on the list never receive the note at all.
+const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-label="Private"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const isOwner = () => !!(window.vaelMe && window.vaelMe() && window.vaelMe().role === 'owner');
+const memberList = () => (window.vaelMembers ? window.vaelMembers() : []);
+const ROLE_NAME = { owner: 'owner', editor: 'writer', viewer: 'reader' };
+function visText(v){
+  const me = window.vaelMe ? window.vaelMe() : null, names = v.map(id => (memberList().find(m => m.id === id) || {}).name).filter(Boolean);
+  if (!isOwner()) return 'Private: only some of the team can see this note' + (me && v.includes(me.id) ? ', and you are one of them.' : '.');
+  return names.length ? `Private: only you and ${names.join(', ')} can see this note.` : 'Private: only you can see this note.';
+}
+let visSel = null;   // the picker's current value while editing
+function visValue(){ return visSel ? visSel.slice().sort() : null; }
+function fillVis(v){
+  visSel = Array.isArray(v) ? v.slice() : null;
+  $('edVis').hidden = !isOwner();
+  if (isOwner()) drawVis();
+}
+function drawVis(){
+  const some = !!visSel;
+  for (const b of $('edVis').querySelectorAll('[data-vis]')) b.setAttribute('aria-pressed', String((b.dataset.vis === 'some') === some));
+  const others = memberList().filter(m => m.role !== 'owner').sort((a, b) => (a.role === 'editor' ? 0 : 1) - (b.role === 'editor' ? 0 : 1) || a.name.localeCompare(b.name));
+  $('edVisPeople').hidden = !some;
+  $('edVisPeople').innerHTML = others.map(m => `<label class="check"><input type="checkbox" data-vm="${esc(m.id)}"${visSel && visSel.includes(m.id) ? ' checked' : ''}><span>${esc(m.name)} <small>${ROLE_NAME[m.role] || m.role}</small></span></label>`).join('') || '<p class="hint">Nobody else is on the team yet.</p>';
+  $('edVisHint').textContent = !some ? 'Everyone on the team can find and read this note.'
+    : visSel.length ? `Only you and the ${visSel.length} ${visSel.length === 1 ? 'person' : 'people'} ticked can find or open it. To everyone else it doesn't exist, and links to it show as not written yet.`
+    : 'Only you can see it. Tick people to share it with them.';
+}
+$('edVis').addEventListener('click', e => { const b = e.target.closest('[data-vis]'); if (!b) return; visSel = b.dataset.vis === 'some' ? (visSel || []) : null; drawVis(); afterEdit(); });
+$('edVisPeople').addEventListener('change', e => { const c = e.target.closest('[data-vm]'); if (!c || !visSel) return; visSel = visSel.filter(x => x !== c.dataset.vm); if (c.checked) visSel.push(c.dataset.vm); drawVis(); afterEdit(); });
 const noteDirty = () => !!nEdit && edSnap() !== nBase;
 const draftKey = () => 'vael.draft.' + (nEdit && nEdit.id ? nEdit.id : 'new');
 function resetNoteArms(){ nBackArmed = false; nTrashArmed = false; $('backLbl').textContent = nEdit ? 'Cancel' : 'Back'; $('trashBtn').textContent = 'Move to trash'; $('trashBtn').classList.remove('armed'); }
@@ -1024,11 +1056,11 @@ function startEdit(n, preset){
   nEdit = { id: n ? n.id : null, base: n ? n.updatedAt : '', createdAt: n ? n.createdAt : '' };
   $('edTitle').value = n ? n.title : (preset && preset.title) || '';
   fillFolders(n ? n.folder : (preset && preset.folder) || (g ? g.folders[0] : 'Story & Lore'));
-  setEdBody(n ? n.body : NEW_BODY);
+  setEdBody(n ? n.body : NEW_BODY); fillVis(n ? n.visibleTo : null);
   nBase = edSnap();
   setNoteMsg('');
   const saved = store.get(draftKey());
-  if (saved) try { const d = JSON.parse(saved); if (d && typeof d.b === 'string' && JSON.stringify({ t: d.t, f: d.f, b: d.b }) !== nBase){ $('edTitle').value = d.t || ''; if (d.f) fillFolders(d.f); setEdBody(d.b); setNoteMsg('Your unsaved changes from this device are back. Tap Save to keep them, or Cancel to drop them.', ''); } } catch {}
+  if (saved) try { const d = JSON.parse(saved); if (d && typeof d.b === 'string' && JSON.stringify({ t: d.t, f: d.f, b: d.b, v: 'v' in d ? d.v : visValue() }) !== nBase){ $('edTitle').value = d.t || ''; if (d.f) fillFolders(d.f); setEdBody(d.b); if ('v' in d) fillVis(d.v); setNoteMsg('Your unsaved changes from this device are back. Tap Save to keep them, or Cancel to drop them.', ''); } } catch {}
   addNoteTab(n ? n.id : NEW_TAB);
   $('reader').hidden = false; $('readerBody').hidden = true; $('editor').hidden = false;
   $('editBtn').hidden = true; $('saveNoteBtn').hidden = false; $('saveNoteBtn').disabled = false;
@@ -1253,6 +1285,7 @@ async function saveNote(){
     if (old && sigOf(old) !== sigOf({ title, folder, body, trashed: old.trashed }))
       await ref.collection('history').doc('h-' + now.replace(/[^0-9TZ]/g, '')).set({ title: old.title, folder: old.folder, body: old.body, savedAt: old.updatedAt || now, replacedAt: now });
     const doc = { title, folder, body, createdAt: (old && old.createdAt) || now, updatedAt: now };
+    if (isOwner()) doc.visibleTo = visValue();
     if (old && old.trashed) doc.trashed = true;
     await ref.set(doc);
     store.set(draftKey(), '');
@@ -1347,14 +1380,15 @@ const hx = () => { const pc = isComputer(); return { pc, tap: pc ? 'click' : 'ta
 const HELP = [
   ['start', 'Getting around', () => { const { pc, tap, Tap } = hx(); return `
 <p>Vael Notes keeps the design notes, the NPC roster and the island map in one place. Everything saves for the whole team as soon as you ${tap} <b>Save</b>.</p>
-<h3>${pc ? 'The sidebar' : 'The four tabs at the bottom'}</h3>
+<h3>${pc ? 'The sidebar' : 'The tabs at the bottom'}</h3>
 <ul>
 <li><b>Notes:</b> the design notes, sorted into groups (Canon, Game design, Combat, Magic and so on). <b>Recent</b> shows what changed last, and the search box looks through every note.${pc ? ' The list stays on the left and the note you open shows beside it.' : ''}</li>
 <li><b>NPCs:</b> everyone on the island. Each NPC has a character sheet${pc ? ', which opens beside the roster' : ''}.</li>
 <li><b>Graph:</b> a map of how notes and NPCs link to each other.</li>
+<li><b>Chat:</b> one conversation for the whole team, with links to notes and NPCs. A red number shows messages you haven't read.</li>
 <li><b>Island:</b> the to-scale plan of Vael Island.</li>
 </ul>
-${pc ? '<p>Shortcuts: <kbd>/</kbd> jumps to the note search, and <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> switch between Notes, NPCs, Graph and Island.</p>' : ''}
+${pc ? '<p>Shortcuts: <kbd>/</kbd> jumps to the note search, and <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>5</kbd> switch between Notes, NPCs, Graph, Chat and Island.</p>' : ''}
 <h3>Tabs for open notes and NPCs</h3>
 <p>Every note you open gets a tab along the top of the ${pc ? 'reading side' : 'Notes screen'}, so you can jump between notes without searching again.${pc ? '' : ' <b>All notes</b> on the left takes you back to the list.'} NPC sheets work the same way: each NPC you open gets a tab at the top of the sheet.</p>
 <ul>
@@ -1381,6 +1415,7 @@ To choose one yourself, open <b>Settings</b> (the gear) and change <b>Layout</b>
 <li><b>Write / Preview</b> switches between the text and how it will look.</li>
 </ul>
 ${pc ? '<p>Keyboard shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>S</kbd> save.</p>' : ''}
+${isOwner() ? '<h3>Private notes</h3><p>Only you, as the owner, see the <b>Who can see this note</b> box when editing. Pick <b>Only people I pick</b> and tick the writers or readers who should have it. Everyone else never receives the note at all: it is not in their list, search or graph, and links to it show as not written yet. A lock marks private notes. You always see every note.</p>' : '<p>A lock on a note means the owner has shared it with only some of the team.</p>'}
 <h3>What the marks mean</h3>
 <p>The toolbar types these marks for you, but you can type them yourself too:</p>
 ${helpEx([
@@ -1430,6 +1465,17 @@ ${helpEx([
 <li>The buttons at the top show or hide notes and NPCs. NPCs that don't link to anything are hidden at first; turn on <b>Unlinked NPCs</b> to see all of them.</li>
 <li><b>Show in graph</b>, at the bottom of a note or an NPC sheet, jumps to that dot.</li>
 </ul>`; }],
+  ['chat', 'Chat', () => { const { pc, tap, Tap } = hx(); return `
+<p>Chat is one conversation for the whole team, readers included. Use it to ask about a note or an NPC, and link it so others can open it straight from your message.</p>
+<ul>
+<li>Type <code>${esc('[[')}</code> in a message, or ${tap} the link button, and pick a note or an NPC from the list, the same way as in a note.</li>
+<li>On a note, ${tap} <b>Ask in chat</b> at the bottom; on an NPC sheet, ${tap} <b>Ask in chat</b> on the Basics tab. Chat opens with that note or NPC already linked.</li>
+<li>${Tap} a link in a message to open the note or the NPC sheet.</li>
+<li>${pc ? 'Press <kbd>Enter</kbd> to send and <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line.' : 'Tap <b>Send</b> to send. Return starts a new line.'} A message you haven't sent yet is kept on this device.</li>
+<li>${pc ? 'Hover over' : 'Under'} your own message ${pc ? 'to' : 'you can'} <b>Edit</b> or <b>Delete</b> it. The owner can delete any message.</li>
+<li>A red number on the Chat tab counts messages you haven't seen yet.</li>
+<li>A link to a private note only works for the people it's shared with.</li>
+</ul>`; }],
   ['island', 'Island & more', () => { const { pc, tap } = hx(); return `
 <ul>
 <li><b>Island:</b> ${pc ? 'scroll to zoom' : 'pinch to zoom'} and drag to pan. <b>Measure</b> lets you drag out a distance, and the Places list jumps to each town.</li>
@@ -1453,6 +1499,117 @@ $('helpTabs').addEventListener('click', e => { const b = e.target.closest('butto
 $('helpBody').addEventListener('click', e => { if (e.target.closest('a.wl')) e.preventDefault(); });
 window.addEventListener('vael:mode', () => { if (!$('helpSheet').hidden){ const top = $('helpPane').scrollTop; drawHelp(); $('helpPane').scrollTop = top; } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('helpSheet').hidden){ closeHelp(); e.stopImmediatePropagation(); } }, true);
+
+// ---------- team chat ----------
+// One conversation for the whole team. A message can hold [[links]] to notes and NPCs (the same [[ list as the
+// editor), and clicking one opens it. "Ask in chat" on a note or an NPC sheet starts a message that links it.
+// The data lives in shell.js (window.vaelChat), which loads the last 300 messages and keeps them live.
+let chatMsgs = [], chatEditId = null, chatDelArmed = '', chatSending = false;
+const chatIn = $('chatIn');
+const chatSeen = () => store.get('vael.chatSeen') || '';
+const myId = () => { const m = window.vaelMe && window.vaelMe(); return m ? m.id : ''; };
+const chatOpen = () => !$('v-chat').hidden && !document.hidden;
+function chatTime(iso){ const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+function chatDay(iso){
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = (day(new Date()) - day(d)) / 864e5;
+  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: diff < 7 ? 'long' : undefined, month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+function drawChat(){
+  const log = $('chatLog'), nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80, me = myId(), owner = isOwner();
+  let lastDay = '', lastBy = '', lastAt = 0, html = '';
+  for (const m of chatMsgs){
+    const day = chatDay(m.at), t = new Date(m.at).getTime();
+    if (day !== lastDay){ html += `<p class="cday"><span>${esc(day)}</span></p>`; lastDay = day; lastBy = ''; }
+    const grouped = m.by === lastBy && t - lastAt < 5 * 60000, mine = m.by === me;
+    lastBy = m.by; lastAt = t;
+    const who = (window.vaelName && window.vaelName(m.by)) || 'Someone';
+    const tools = mine || owner ? `<span class="ctools">${mine ? `<button type="button" data-cedit="${esc(m.id)}">Edit</button>` : ''}<button type="button" data-cdel="${esc(m.id)}" class="${chatDelArmed === m.id ? 'armed' : ''}">${chatDelArmed === m.id ? 'Delete?' : 'Delete'}</button></span>` : '';
+    html += `<div class="cmsg${mine ? ' mine' : ''}${grouped ? ' grouped' : ''}" data-mid="${esc(m.id)}">`
+      + (grouped ? '' : `<div class="chead"><b>${esc(who)}</b><time datetime="${esc(m.at)}">${esc(chatTime(m.at))}</time></div>`)
+      + `<div class="cbody prose">${renderMd(m.body)}</div>${m.edited ? '<small class="cedited">edited</small>' : ''}${tools}</div>`;
+  }
+  $('chatList').innerHTML = html || '<div class="cempty"><p><b>No messages yet.</b></p><p class="sub">Ask the team something. Type [[ to link a note or an NPC, so they can open it straight from your message.</p></div>';
+  if (nearBottom || !drawChat.done) log.scrollTop = log.scrollHeight;
+  drawChat.done = true;
+  markChatSeen(); drawChatBadge();
+}
+function markChatSeen(){ if (chatOpen() && chatMsgs.length){ const last = chatMsgs[chatMsgs.length - 1].at; if (last > chatSeen()) store.set('vael.chatSeen', last); } }
+function drawChatBadge(){
+  const seen = chatSeen(), me = myId(), n = seen ? chatMsgs.filter(m => m.at > seen && m.by !== me).length : 0;
+  $('chatBadge').hidden = !n || chatOpen(); $('chatBadge').textContent = n > 99 ? '99+' : String(n);
+}
+function chatState(){
+  const can = window.vaelChat && window.vaelChat.canPost();
+  chatIn.disabled = !can; $('chatSend').disabled = !can || chatSending || !chatIn.value.trim(); $('chatLinkBtn').disabled = !can;
+  $('chatHint').textContent = !window.vaelChat ? 'Chat needs the app to be signed in.' : !can ? 'You can read the chat while offline. Reconnect to send messages.'
+    : isComputer() ? 'Enter sends, Shift+Enter starts a new line.' : '';
+  $('chatEditBar').hidden = !chatEditId;
+}
+function chatGrow(){ chatIn.style.height = 'auto'; chatIn.style.height = Math.min(chatIn.scrollHeight + 2, Math.round(window.innerHeight * .4)) + 'px'; chatState(); }
+const chatSugg = makeSugg($('chatSugg'), { active: () => !chatIn.disabled, exclude: () => ({ prefer: 'note' }), changed: chatGrow });
+chatSugg.el = chatIn;
+chatIn.addEventListener('input', () => { chatGrow(); chatSugg.draw(); });
+chatIn.addEventListener('click', () => chatSugg.draw());
+chatIn.addEventListener('keyup', e => { if (/^(Arrow|Home|End)/.test(e.key || '')) chatSugg.draw(); });
+chatIn.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ if (!$('chatSugg').hidden){ $('chatSugg').hidden = true; e.preventDefault(); } else if (chatEditId) cancelChatEdit(); return; }
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  if (!$('chatSugg').hidden && chatSugg.first && chatSugg.ctx){ e.preventDefault(); chatSugg.pick(chatSugg.first); return; }
+  if (isComputer() || e.ctrlKey || e.metaKey){ e.preventDefault(); sendChat(); }
+});
+$('chatLinkBtn').addEventListener('click', () => {
+  const s = chatIn.selectionStart, e = chatIn.selectionEnd, sel = chatIn.value.slice(s, e).trim();
+  replaceIn(chatIn, s, e, '[[' + sel, s + 2 + sel.length); chatGrow(); chatSugg.draw();
+});
+$('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat(); });
+async function sendChat(){
+  const body = chatIn.value.replace(/\s+$/, '').replace(/^\s*\n/, '');
+  if (!body.trim() || chatSending || !window.vaelChat) return;
+  chatSending = true; chatState();
+  try {
+    if (chatEditId) await window.vaelChat.edit(chatEditId, body); else await window.vaelChat.send(body);
+    chatIn.value = ''; chatEditId = null; store.set('vael.chatDraft', ''); $('chatLog').scrollTop = $('chatLog').scrollHeight;
+    $('chatHint').textContent = '';
+  } catch (err) {
+    $('chatHint').textContent = err && err.code === 'invalid_argument' ? 'That message could not be saved: you may not have permission.' : 'Could not send right now. Check your connection and try again. Your message is still in the box.';
+    chatSending = false; chatGrow(); $('chatHint').classList.add('err'); return;
+  }
+  chatSending = false; $('chatHint').classList.remove('err'); chatGrow(); chatIn.focus();
+}
+function cancelChatEdit(){ chatEditId = null; chatIn.value = store.get('vael.chatDraft') || ''; chatGrow(); }
+$('chatEditCancel').addEventListener('click', cancelChatEdit);
+// Keep an unsent message on this device.
+let chatDraftTimer = 0;
+chatIn.addEventListener('input', () => { if (chatEditId) return; clearTimeout(chatDraftTimer); chatDraftTimer = setTimeout(() => store.set('vael.chatDraft', chatIn.value), 400); });
+chatIn.value = store.get('vael.chatDraft') || '';
+$('chatList').addEventListener('click', async e => {
+  const p = e.target.closest('[data-npc]'); if (p){ e.preventDefault(); openNpcTab(p.dataset.npc); return; }
+  const a = e.target.closest('[data-wl]'); if (a){ e.preventDefault(); showView('notes'); followLink(a.dataset.wl); return; }
+  const ed = e.target.closest('[data-cedit]');
+  if (ed){ const m = chatMsgs.find(x => x.id === ed.dataset.cedit); if (!m) return; if (!chatEditId) store.set('vael.chatDraft', chatIn.value); chatEditId = m.id; chatIn.value = m.body; chatGrow(); chatIn.focus(); chatIn.setSelectionRange(chatIn.value.length, chatIn.value.length); return; }
+  const del = e.target.closest('[data-cdel]');
+  if (del){
+    const id = del.dataset.cdel;
+    if (chatDelArmed !== id){ chatDelArmed = id; drawChat(); return; }
+    chatDelArmed = '';
+    try { await window.vaelChat.remove(id); } catch { $('chatHint').textContent = 'Could not delete that message. Try again.'; }
+    drawChat(); return;
+  }
+  if (chatDelArmed && !e.target.closest('.ctools')){ chatDelArmed = ''; drawChat(); }
+});
+// Start a message that links a note or an NPC: "Ask in chat".
+function askInChat(linkName){
+  showView('chat');
+  const v = chatIn.value, add = (v && !/\s$/.test(v) ? ' ' : '') + '[[' + linkName + ']] ';
+  chatIn.focus(); replaceIn(chatIn, v.length, v.length, add, v.length + add.length); chatGrow();
+  $('chatLog').scrollTop = $('chatLog').scrollHeight;
+}
+window.addEventListener('vael:view', e => { if (e.detail === 'chat'){ markChatSeen(); drawChatBadge(); chatState(); requestAnimationFrame(() => { $('chatLog').scrollTop = $('chatLog').scrollHeight; }); } else drawChatBadge(); });
+window.addEventListener('vael:mode', chatState);
+document.addEventListener('visibilitychange', () => { markChatSeen(); drawChatBadge(); });
+if (window.vaelChat) window.vaelChat.onChange(list => { chatMsgs = list.slice(); drawChat(); chatState(); });
+chatGrow();
 
 // ---------- data ----------
 placeForMode();

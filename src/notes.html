@@ -30,6 +30,15 @@
               <label class="fld" for="edFolder">Section<select id="edFolder"></select></label>
               <label class="fld" for="edStatus">Status<select id="edStatus"></select></label>
             </div>
+            <fieldset class="vis" id="edVis" hidden>
+              <legend>Who can see this note</legend>
+              <div class="segbtn" role="radiogroup" aria-label="Who can see this note">
+                <button type="button" role="radio" data-vis="all" aria-pressed="true">Everyone on the team</button>
+                <button type="button" role="radio" data-vis="some" aria-pressed="false">Only people I pick</button>
+              </div>
+              <div class="vispeople" id="edVisPeople" hidden></div>
+              <p class="hint" id="edVisHint"></p>
+            </fieldset>
             <div class="edbar">
               <div class="edtools" role="toolbar" aria-label="Formatting">
                 <select id="edStyle" aria-label="Line style" title="What the current line is: normal text, a section, a heading or a quote">

@@ -48,13 +48,14 @@
   const canWrite = () => !!S.me && !S.offline && (S.me.role === 'owner' || S.me.role === 'editor');
   const MAP = {
     notes: {
-      doc: r => ({ title: r.title, folder: r.folder, body: r.body, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), trashed: !!r.trashed, updatedBy: r.updated_by || '' }),
+      doc: r => ({ title: r.title, folder: r.folder, body: r.body, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), trashed: !!r.trashed, updatedBy: r.updated_by || '', visibleTo: Array.isArray(r.visible_to) ? r.visible_to : null }),
       row(d, full){
         const o = {};
         if ('title' in d) o.title = d.title; if ('folder' in d) o.folder = d.folder; if ('body' in d) o.body = d.body;
         if (d.createdAt) o.created_at = d.createdAt; if (d.updatedAt) o.updated_at = d.updatedAt;
         if (full || 'trashed' in d) o.trashed = !!d.trashed;
         if (full || 'trashedAt' in d) o.trashed_at = d.trashedAt || null;
+        if ('visibleTo' in d) o.visible_to = Array.isArray(d.visibleTo) ? d.visibleTo : null;   // only the owner's change sticks (database trigger)
         return o;
       }
     },
@@ -85,9 +86,12 @@
     sb.channel('vael-db')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, p => change('notes', p))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'npcs' }, p => change('npcs', p))
-      .subscribe(status => { if (status === 'SUBSCRIBED'){ if (!first){ load('notes'); load('npcs'); } first = false; } });
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => chatChange(p))
+      .subscribe(status => { if (status === 'SUBSCRIBED'){ if (!first){ load('notes'); load('npcs'); chatLoad(); } first = false; } });
     let hiddenAt = 0;   // catch up after the phone was asleep
-    document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 30000){ load('notes'); load('npcs'); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 30000){ load('notes'); load('npcs'); chatLoad(); } });
+    // A note the owner makes private sends no update to the people who lose access, so re-read the list now and then.
+    setInterval(() => { if (!document.hidden) load('notes'); }, 180000);
   }
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 20);
   function historyCol(noteId){
@@ -117,7 +121,8 @@
       async set(d){
         needOnline();
         const { error } = await sb.from(table).upsert(Object.assign({ id }, MAP[table].row(d, true))); if (error) fail(error);
-        cache[table].set(id, table === 'notes' ? { title: d.title, folder: d.folder, body: d.body, createdAt: d.createdAt || '', updatedAt: d.updatedAt || '', trashed: !!d.trashed, updatedBy: mine() } : d);
+        const was = cache[table].get(id) || {};
+        cache[table].set(id, table === 'notes' ? { title: d.title, folder: d.folder, body: d.body, createdAt: d.createdAt || '', updatedAt: d.updatedAt || '', trashed: !!d.trashed, updatedBy: mine(), visibleTo: 'visibleTo' in d && S.me && S.me.role === 'owner' ? d.visibleTo : (was.visibleTo || null) } : d);
         persist(table); emit(table);
       },
       async update(d){
@@ -153,6 +158,48 @@
   };
   const user = { canEdit: async () => canWrite(), can: async () => canWrite(), id: async () => (S.me ? S.me.user_id : null) };
   window.claude = { use: async name => { await ready; return name === 'db' ? db : name === 'user' ? user : null; } };
+  // ---------- team chat ----------
+  // One conversation for the whole team (table public.messages). The last 300 messages are kept, and the most recent
+  // ones are cached on the device so the chat can be read offline.
+  const chat = { list: readJSON('vael.cache.chat') || [], subs: [] };
+  const msgDoc = r => ({ id: r.id, by: r.user_id, body: r.body, at: iso(r.created_at), edited: r.edited_at ? iso(r.edited_at) : '' });
+  function chatEmit(){ ls.set('vael.cache.chat', JSON.stringify(chat.list.slice(-150))); for (const f of chat.subs.slice()) { try { f(chat.list); } catch (e) { console.error(e); } } }
+  async function chatLoad(){
+    if (!sb || S.offline) return;
+    const { data, error } = await sb.from('messages').select('*').order('created_at', { ascending: false }).limit(300);
+    if (error) return;
+    chat.list = data.reverse().map(msgDoc); chatEmit();
+  }
+  function chatChange(p){
+    if (p.eventType === 'DELETE') chat.list = chat.list.filter(m => m.id !== (p.old && p.old.id));
+    else { const m = msgDoc(p.new), i = chat.list.findIndex(x => x.id === m.id); if (i >= 0) chat.list[i] = m; else { chat.list.push(m); chat.list.sort((a, b) => a.at.localeCompare(b.at)); } }
+    chatEmit();
+  }
+  const one = data => (Array.isArray(data) ? data[0] : data) || {};
+  window.vaelChat = {
+    onChange(f){ chat.subs.push(f); queueMicrotask(() => f(chat.list)); },
+    canPost: () => !!S.me && !S.offline,
+    async send(body){
+      needOnline();
+      const { data, error } = await sb.from('messages').insert({ body }).select().single(); if (error) fail(error);
+      chatChange({ eventType: 'INSERT', new: Object.assign({ id: newId(), user_id: S.me && S.me.user_id, body, created_at: new Date().toISOString() }, one(data).body ? one(data) : {}) });
+    },
+    async edit(id, body){
+      needOnline();
+      const { data, error } = await sb.from('messages').update({ body }).eq('id', id).select(); if (error) fail(error);
+      if (!data || !data.length) throw { code: 'invalid_argument', message: 'not allowed' };
+      const was = chat.list.find(m => m.id === id) || {};
+      chatChange({ eventType: 'UPDATE', new: one(data).body ? one(data) : { id, user_id: was.by, body, created_at: was.at, edited_at: new Date().toISOString() } });
+    },
+    async remove(id){
+      needOnline();
+      const { data, error } = await sb.from('messages').delete().eq('id', id).select('id'); if (error) fail(error);
+      if (!data || !data.length) throw { code: 'invalid_argument', message: 'not allowed' };
+      chatChange({ eventType: 'DELETE', old: { id } });
+    }
+  };
+  window.vaelMembers = () => S.members.map(m => ({ id: m.user_id, name: m.display_name || m.email.split('@')[0], role: m.role }));
+  window.vaelMe = () => S.me ? { id: S.me.user_id, role: S.me.role } : null;
   window.vaelName = id => { const m = S.members.find(x => x.user_id === id); return m ? (m.display_name || m.email.split('@')[0]) : ''; };
 
   // ---------- sign-in gate ----------
@@ -283,7 +330,7 @@
     if (!S.me){ gateShow('noaccess'); return; }
     ls.set('vael.me', JSON.stringify(S.me));
     gate.hidden = true; resolveReady();
-    load('notes'); load('npcs'); listen(); loadIsland();
+    load('notes'); load('npcs'); chatLoad(); listen(); loadIsland();
   }
   (async () => {
     gateShow('loading');
